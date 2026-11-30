@@ -1,12 +1,31 @@
+import { WorkspaceShell } from './components/WorkspaceShell';
 import { RouterProvider, useRouter } from './components/router';
-import { AdminDashboard } from './features/admin/AdminDashboard';
 import { AuthProvider } from './features/auth/AuthContext';
 import { LoginPage } from './features/auth/LoginPage';
 import { RegisterPage } from './features/auth/RegisterPage';
-import { ClinicianDashboard } from './features/clinician/ClinicianDashboard';
-import { ManagerDashboard } from './features/manager/ManagerDashboard';
-import { PatientDashboard } from './features/patient/PatientDashboard';
-import { ReceptionDashboard } from './features/reception/ReceptionDashboard';
+import type { UserRole } from './features/auth/authTypes';
+import { BookAppointmentView } from './features/clinic/BookAppointmentView';
+import { CalendarOverviewView } from './features/clinic/CalendarOverviewView';
+import { DoctorsView } from './features/clinic/DoctorsView';
+import {
+  FollowUpsView,
+  PatientsDirectoryView,
+} from './features/clinic/PatientsAndFollowUpsView';
+import { ClinicStoreProvider, useClinicStore } from './features/clinic/clinicStore';
+
+function RoleClinicalWorkspace({ role }: { role: UserRole }) {
+  const { activeSection } = useClinicStore();
+
+  return (
+    <WorkspaceShell role={role}>
+      {activeSection === 'dashboard' && <CalendarOverviewView role={role} />}
+      {activeSection === 'appointments' && <BookAppointmentView role={role} />}
+      {activeSection === 'doctors' && <DoctorsView role={role} />}
+      {activeSection === 'patients' && <PatientsDirectoryView role={role} />}
+      {activeSection === 'followups' && <FollowUpsView role={role} />}
+    </WorkspaceShell>
+  );
+}
 
 function AppRoutes() {
   const { path } = useRouter();
@@ -15,15 +34,15 @@ function AppRoutes() {
     case '/register':
       return <RegisterPage />;
     case '/patient':
-      return <PatientDashboard />;
+      return <RoleClinicalWorkspace role="patient" />;
     case '/reception':
-      return <ReceptionDashboard />;
+      return <RoleClinicalWorkspace role="reception" />;
     case '/clinician':
-      return <ClinicianDashboard />;
+      return <RoleClinicalWorkspace role="clinician" />;
     case '/manager':
-      return <ManagerDashboard />;
+      return <RoleClinicalWorkspace role="manager" />;
     case '/admin':
-      return <AdminDashboard />;
+      return <RoleClinicalWorkspace role="admin" />;
     case '/login':
     default:
       return <LoginPage />;
@@ -34,7 +53,9 @@ export function App() {
   return (
     <RouterProvider>
       <AuthProvider>
-        <AppRoutes />
+        <ClinicStoreProvider>
+          <AppRoutes />
+        </ClinicStoreProvider>
       </AuthProvider>
     </RouterProvider>
   );

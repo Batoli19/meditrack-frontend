@@ -3,8 +3,7 @@ import '@fontsource/dm-sans/500.css';
 import '@fontsource/dm-sans/700.css';
 import './styles/tokens.css';
 import './features/auth/auth.css';
-import './styles/shell.css';
-import './styles/bento.css';
+import './styles/clinical.css';
 
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
