@@ -62,13 +62,13 @@ export const DEMO_USERS: Record<UserRole, MockUser> = {
   },
   admin: {
     id: 'STF-001',
-    fullName: 'System administrator',
-    initials: 'SA',
+    fullName: 'Emily Mokoena',
+    initials: 'EM',
     role: 'admin',
     roleLabel: 'Administrator',
     workspaceName: 'Central Community Clinic',
     clinicName: 'Central Community Clinic',
-    identifier: 'admin.sample',
+    identifier: 'admin@mediclinic.bw',
   },
 };
 

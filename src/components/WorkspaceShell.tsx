@@ -1,190 +1,304 @@
 import { useState, type ReactNode } from 'react';
-import { BrandLogo } from './BrandLogo';
+import { BentoRailMark } from './BrandLogo';
 import { Icon, type IconName } from './Icons';
 import { ModalDialog } from './ModalDialog';
+import { PersonAvatar, type AvatarPersona } from './PersonAvatar';
 import { useAuth } from '../features/auth/AuthContext';
 import { DEMO_USERS, type UserRole } from '../features/auth/authTypes';
 
-export interface WorkspaceNavItem {
+export interface TopPillTab {
   id: string;
   label: string;
   icon: IconName;
-  badge?: string;
 }
-
-const DEFAULT_ROLE_NAV: Record<UserRole, WorkspaceNavItem[]> = {
-  patient: [
-    { id: 'overview', label: 'Overview', icon: 'home' },
-    { id: 'appointments', label: 'Appointments', icon: 'calendar' },
-    { id: 'book', label: 'Book a visit', icon: 'plus' },
-  ],
-  reception: [
-    { id: 'schedule', label: 'Daily schedule', icon: 'calendar' },
-    { id: 'bookings', label: 'Patient bookings', icon: 'users' },
-    { id: 'requests', label: 'Pending requests', icon: 'file', badge: '3' },
-    { id: 'followups', label: 'Follow-ups', icon: 'clock' },
-  ],
-  clinician: [
-    { id: 'record', label: 'Patient record', icon: 'users' },
-    { id: 'create-followup', label: 'Create follow-up', icon: 'plus' },
-    { id: 'followups', label: 'Follow-ups', icon: 'clock' },
-  ],
-  manager: [{ id: 'reports', label: 'Clinic reports', icon: 'chart' }],
-  admin: [{ id: 'staff', label: 'Staff accounts', icon: 'users' }],
-};
 
 interface WorkspaceShellProps {
   role: UserRole;
-  activeNavId?: string;
-  onSelectNav?: (navId: string) => void;
-  navItems?: WorkspaceNavItem[];
+  topTabs: TopPillTab[];
+  activeTab: string;
+  onSelectTab: (tabId: string) => void;
+  primaryActionLabel: string;
+  onPrimaryAction: () => void;
+  teamCountLabel?: string;
+  searchPlaceholder?: string;
+  onSearchQuery?: (query: string) => void;
   children: ReactNode;
 }
 
+const ROLE_AVATARS: Record<UserRole, AvatarPersona> = {
+  patient: 'ava',
+  reception: 'emily',
+  clinician: 'ethan',
+  manager: 'sophia',
+  admin: 'liam',
+};
+
+const ALL_ROLES: UserRole[] = ['patient', 'reception', 'clinician', 'manager', 'admin'];
+
+const RAIL_ITEMS: Array<{ id: string; label: string; icon: IconName }> = [
+  { id: 'dashboard', label: 'Dashboard overview', icon: 'home' },
+  { id: 'Directory', label: 'Schedule & people', icon: 'users' },
+  { id: 'requests', label: 'Requests & tasks', icon: 'fileCheck' },
+  { id: 'reports', label: 'Activity & reports', icon: 'chart' },
+  { id: 'assistant', label: 'Smart clinic actions', icon: 'sparkles' },
+];
+
 export function WorkspaceShell({
   role,
-  activeNavId,
-  onSelectNav,
-  navItems,
+  topTabs,
+  activeTab,
+  onSelectTab,
+  primaryActionLabel,
+  onPrimaryAction,
+  teamCountLabel = '8+',
+  searchPlaceholder = 'Search patients, clinicians or appointments...',
+  onSearchQuery,
   children,
 }: WorkspaceShellProps) {
-  const { user, signOut } = useAuth();
-  const [helpOpen, setHelpOpen] = useState(false);
+  const { user, switchRolePreview, signOut } = useAuth();
+  const [accountModalOpen, setAccountModalOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchText, setSearchText] = useState('');
 
   const activeUser = user && user.role === role ? user : DEMO_USERS[role];
-  const items = navItems ?? DEFAULT_ROLE_NAV[role];
-  const currentNav = activeNavId ?? items[0]?.id;
+
+  function handleRailClick(railId: string) {
+    if (railId === 'dashboard') {
+      onSelectTab(topTabs[0]?.id ?? 'dashboard');
+    } else if (railId === 'Directory' && topTabs[1]) {
+      onSelectTab(topTabs[1].id);
+    } else if ((railId === 'reports' || railId === 'requests') && topTabs[2]) {
+      onSelectTab(topTabs[2].id);
+    } else {
+      onSelectTab(topTabs[0]?.id ?? 'dashboard');
+      const assistantEl = document.getElementById('clinic-assistant-input');
+      assistantEl?.focus();
+    }
+  }
 
   return (
-    <div className="ws-shell">
+    <div className="bento-outer">
       <a href="#workspace-main" className="skip-link">
-        Skip to workspace content
+        Skip to dashboard content
       </a>
 
-      <aside className="ws-sidebar" aria-label={`${activeUser.roleLabel} navigation`}>
-        <div className="ws-sidebar__brand">
-          <BrandLogo compact />
-        </div>
-
-        <div className="ws-sidebar__card">
-          <strong>{activeUser.workspaceName}</strong>
-          <span>
-            {role === 'patient'
-              ? 'Your appointments and care'
-              : `${activeUser.roleLabel} workspace`}
-          </span>
-        </div>
-
-        <div className="ws-sidebar__label">WORKSPACE</div>
-
-        <nav className="ws-nav">
-          {items.map((item) => {
-            const isActive = item.id === currentNav;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                className={`ws-nav__item ${isActive ? 'is-active' : ''}`}
-                aria-current={isActive ? 'page' : undefined}
-                onClick={() => onSelectNav?.(item.id)}
-              >
-                <Icon name={item.icon} size={18} />
-                <span>{item.label}</span>
-                {item.badge && <span className="ws-nav__badge">{item.badge}</span>}
-              </button>
-            );
-          })}
-        </nav>
-
-        <div className="ws-sidebar__bottom">
-          <div className="ws-support-box">
-            <strong>We’re here to help</strong>
-            <p>Questions about your appointment? Your clinic can help.</p>
-            <button
-              type="button"
-              className="ws-support-box__link"
-              onClick={() => setHelpOpen(true)}
-            >
-              Contact clinic →
-            </button>
-          </div>
-
-          <button type="button" className="ws-nav__item ws-signout-btn" onClick={signOut}>
-            <Icon name="signOut" size={18} />
-            <span>Sign out</span>
+      <div className="bento-frame">
+        {/* Slim Left Vertical Icon Rail matching Image 1 */}
+        <aside className="bento-rail" aria-label="Workspace quick rail">
+          <button
+            type="button"
+            className="bento-rail__logo-btn"
+            onClick={() => onSelectTab(topTabs[0]?.id ?? 'dashboard')}
+            title="MediClinicTrack Dashboard"
+          >
+            <BentoRailMark />
           </button>
 
-          <div className="ws-user-row">
-            <span className="ws-avatar">{activeUser.initials}</span>
-            <div>
-              <strong>{activeUser.fullName}</strong>
-              <span>{activeUser.roleLabel}</span>
+          <nav className="bento-rail__nav" aria-label="Primary rail">
+            {RAIL_ITEMS.map((item, idx) => {
+              const mappedTab =
+                idx === 0
+                  ? topTabs[0]?.id
+                  : idx === 1
+                    ? topTabs[1]?.id
+                    : idx === 2 || idx === 3
+                      ? topTabs[2]?.id
+                      : '__assistant';
+              const isActive = idx === 0 ? activeTab === topTabs[0]?.id : activeTab === mappedTab;
+
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={`bento-rail__btn ${isActive ? 'is-active' : ''}`}
+                  aria-label={item.label}
+                  title={item.label}
+                  onClick={() => handleRailClick(item.id)}
+                >
+                  <Icon name={item.icon} size={18} />
+                </button>
+              );
+            })}
+          </nav>
+
+          <button
+            type="button"
+            className="bento-rail__btn bento-rail__settings"
+            aria-label="Workspace role & account settings"
+            title="Switch role or sign out"
+            onClick={() => setAccountModalOpen(true)}
+          >
+            <Icon name="settings" size={18} />
+          </button>
+        </aside>
+
+        {/* Main Column: Floating Pill Topbar + Bento Canvas */}
+        <div className="bento-main-col">
+          <header className="bento-topbar">
+            <div className="bento-topbar__left">
+              <nav className="bento-pill-tabs" aria-label="Workspace sections">
+                {topTabs.map((tab) => {
+                  const isCurrent = tab.id === activeTab;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      className={`bento-pill-tab ${isCurrent ? 'is-active' : ''}`}
+                      aria-current={isCurrent ? 'page' : undefined}
+                      onClick={() => onSelectTab(tab.id)}
+                    >
+                      <Icon name={tab.icon} size={15} />
+                      <span>{tab.label}</span>
+                    </button>
+                  );
+                })}
+              </nav>
+
+              <button
+                type="button"
+                className="bento-circle-btn"
+                aria-label="Search clinic workspace"
+                title="Search"
+                onClick={() => setSearchOpen(true)}
+              >
+                <Icon name="search" size={15} />
+              </button>
             </div>
-          </div>
+
+            <div className="bento-topbar__right">
+              <div className="bento-avatar-stack" title="Active clinic care team">
+                <PersonAvatar persona="ethan" name="Dr. Kabelo Dube" size={32} />
+                <PersonAvatar persona="sophia" name="Dr. Lerato Moagi" size={32} />
+                <PersonAvatar persona="lucas" name="Dr. Thabo Molefe" size={32} />
+                <span className="bento-avatar-stack__more">{teamCountLabel}</span>
+              </div>
+
+              <button
+                type="button"
+                className="bento-add-pill"
+                onClick={onPrimaryAction}
+              >
+                <Icon name="plus" size={14} />
+                <span>{primaryActionLabel}</span>
+              </button>
+
+              <button
+                type="button"
+                className="bento-profile-trigger"
+                aria-label={`${activeUser.fullName} (${activeUser.roleLabel}) — account & role menu`}
+                title={`${activeUser.fullName} · ${activeUser.roleLabel} (click to switch role or sign out)`}
+                onClick={() => setAccountModalOpen(true)}
+              >
+                <PersonAvatar
+                  persona={ROLE_AVATARS[role]}
+                  name={activeUser.fullName}
+                  size={36}
+                />
+              </button>
+
+              <button
+                type="button"
+                className="bento-circle-btn"
+                aria-label="Notifications"
+                title="Notifications"
+                onClick={() => setNotificationsOpen(true)}
+              >
+                <Icon name="bell" size={16} />
+              </button>
+            </div>
+          </header>
+
+          <main id="workspace-main" className="bento-canvas">
+            {children}
+          </main>
         </div>
-      </aside>
-
-      <div className="ws-main-column">
-        <header className="ws-topbar">
-          <div className="ws-breadcrumb">
-            <Icon name="shield" size={17} />
-            <span>
-              {role === 'patient' ? 'Your patient workspace' : activeUser.clinicName}
-            </span>
-            <span className="ws-breadcrumb__sep" aria-hidden="true">
-              /
-            </span>
-            <strong>{activeUser.roleLabel}</strong>
-          </div>
-
-          <div className="ws-topbar__actions">
-            <span className="ws-topbar__date">Tuesday, 24 November 2026</span>
-            <button
-              type="button"
-              className="ws-icon-btn"
-              aria-label="Notifications"
-              onClick={() => setNotificationsOpen(true)}
-            >
-              <Icon name="bell" size={17} />
-            </button>
-            <span className="ws-avatar ws-avatar--teal" aria-hidden="true">
-              {activeUser.initials}
-            </span>
-          </div>
-        </header>
-
-        <main id="workspace-main" className="ws-content">
-          {children}
-        </main>
       </div>
 
+      {/* Quick Search Modal */}
       <ModalDialog
-        open={helpOpen}
-        eyebrow="CLINIC SUPPORT"
-        title="Central Community Clinic"
-        onClose={() => setHelpOpen(false)}
+        open={searchOpen}
+        eyebrow="QUICK CLINIC SEARCH"
+        title="Find schedule items or records"
+        onClose={() => setSearchOpen(false)}
       >
-        <p>
-          For urgent appointment changes or account queries, contact the clinic reception desk
-          during weekday clinic hours (08:00 – 16:30).
-        </p>
-        <div className="auth-modal-note">
-          <strong>Frontend preview:</strong> Clinic phone numbers and email addresses are sample
-          placeholders until confirmed with the client.
+        <div className="bento-modal-search">
+          <input
+            type="search"
+            placeholder={searchPlaceholder}
+            value={searchText}
+            onChange={(e) => {
+              setSearchText(e.target.value);
+              onSearchQuery?.(e.target.value);
+            }}
+          />
+          <p className="bento-modal-hint">
+            Type a name or consultation type to filter the current dashboard view in browser memory.
+          </p>
         </div>
       </ModalDialog>
 
+      {/* Notifications Modal */}
       <ModalDialog
         open={notificationsOpen}
-        eyebrow="REMINDERS & UPDATES"
-        title="Notifications preview"
+        eyebrow="CLINIC REMINDERS"
+        title="Recent Updates"
         onClose={() => setNotificationsOpen(false)}
       >
         <p>
-          Appointment reminders (SMS or email preference) and request updates will appear here once
-          connected to the backend service.
+          <strong>Appointment reminder preference:</strong> SMS & Email reminders are enabled in
+          preview mode for Central Community Clinic.
         </p>
+        <div className="auth-modal-note">
+          <strong>Role boundary ({activeUser.roleLabel}):</strong>{' '}
+          {role === 'clinician'
+            ? 'You have authorised clinician access to consultation summaries and follow-ups.'
+            : 'Confidential medical history and diagnoses remain restricted to authorised clinicians.'}
+        </div>
+      </ModalDialog>
+
+      {/* Account, Role Switcher & Sign Out Modal */}
+      <ModalDialog
+        open={accountModalOpen}
+        eyebrow="WORKSPACE & SESSION"
+        title={`${activeUser.fullName} · ${activeUser.roleLabel}`}
+        onClose={() => setAccountModalOpen(false)}
+      >
+        <p>
+          Signed into <strong>{activeUser.clinicName}</strong> ({activeUser.identifier}) in
+          frontend preview mode.
+        </p>
+
+        <div className="bento-role-switcher">
+          <span className="bento-role-switcher__label">Switch dashboard role preview:</span>
+          <div className="bento-role-switcher__pills">
+            {ALL_ROLES.map((r) => (
+              <button
+                key={r}
+                type="button"
+                className={`bento-role-pill ${r === role ? 'is-active' : ''}`}
+                onClick={() => {
+                  setAccountModalOpen(false);
+                  switchRolePreview(r);
+                }}
+              >
+                {DEMO_USERS[r].roleLabel}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <button
+          type="button"
+          className="bento-signout-action"
+          onClick={() => {
+            setAccountModalOpen(false);
+            signOut();
+          }}
+        >
+          <Icon name="signOut" size={16} />
+          <span>Sign out to Login</span>
+        </button>
       </ModalDialog>
     </div>
   );

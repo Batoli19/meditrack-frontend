@@ -1,4 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react';
+import { CapsuleLogoMark } from '../../components/BrandLogo';
 import { Icon } from '../../components/Icons';
 import { ModalDialog } from '../../components/ModalDialog';
 import { Link } from '../../components/router';
@@ -7,7 +8,7 @@ import { useAuth } from './AuthContext';
 
 interface RegisterErrors {
   fullName?: string;
-  dateOfBirth?: string;
+  email?: string;
   phone?: string;
   idNumber?: string;
   password?: string;
@@ -17,7 +18,7 @@ interface RegisterErrors {
 export function RegisterPage() {
   const { registerPreview } = useAuth();
   const [fullName, setFullName] = useState('');
-  const [dateOfBirth, setDateOfBirth] = useState('');
+  const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [idNumber, setIdNumber] = useState('');
   const [password, setPassword] = useState('');
@@ -27,7 +28,7 @@ export function RegisterPage() {
   const [privacyOpen, setPrivacyOpen] = useState(false);
 
   const fullNameRef = useRef<HTMLInputElement>(null);
-  const dobRef = useRef<HTMLInputElement>(null);
+  const emailRef = useRef<HTMLInputElement>(null);
   const phoneRef = useRef<HTMLInputElement>(null);
   const idRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
@@ -37,286 +38,205 @@ export function RegisterPage() {
     event.preventDefault();
     const nextErrors: RegisterErrors = {};
 
-    if (!fullName.trim()) {
-      nextErrors.fullName = 'Enter your full name.';
-    }
-    if (!dateOfBirth) {
-      nextErrors.dateOfBirth = 'Select your date of birth.';
-    }
-    if (!phone.trim()) {
-      nextErrors.phone = 'Enter your phone number.';
-    }
-    if (!idNumber.trim()) {
-      nextErrors.idNumber = 'Enter your ID number.';
-    }
-    if (password.length < 8) {
-      nextErrors.password = 'Password must be at least 8 characters.';
-    }
-    if (!acceptedPrivacy) {
-      nextErrors.acceptedPrivacy = 'Confirm that you have read the privacy notice.';
-    }
+    if (!fullName.trim()) nextErrors.fullName = 'Enter your full name.';
+    if (!email.trim()) nextErrors.email = 'Enter your email address.';
+    if (!phone.trim()) nextErrors.phone = 'Enter your phone number.';
+    if (!idNumber.trim()) nextErrors.idNumber = 'Enter your ID number.';
+    if (password.length < 8) nextErrors.password = 'Use at least 8 characters.';
+    if (!acceptedPrivacy) nextErrors.acceptedPrivacy = 'Confirm the privacy notice to continue.';
 
     setErrors(nextErrors);
 
-    if (nextErrors.fullName) {
-      fullNameRef.current?.focus();
-      return;
-    }
-    if (nextErrors.dateOfBirth) {
-      dobRef.current?.focus();
-      return;
-    }
-    if (nextErrors.phone) {
-      phoneRef.current?.focus();
-      return;
-    }
-    if (nextErrors.idNumber) {
-      idRef.current?.focus();
-      return;
-    }
-    if (nextErrors.password) {
-      passwordRef.current?.focus();
-      return;
-    }
-    if (nextErrors.acceptedPrivacy) {
-      privacyRef.current?.focus();
-      return;
-    }
+    if (nextErrors.fullName) return fullNameRef.current?.focus();
+    if (nextErrors.email) return emailRef.current?.focus();
+    if (nextErrors.phone) return phoneRef.current?.focus();
+    if (nextErrors.idNumber) return idRef.current?.focus();
+    if (nextErrors.password) return passwordRef.current?.focus();
+    if (nextErrors.acceptedPrivacy) return privacyRef.current?.focus();
 
-    registerPreview({ fullName, phone, idNumber });
+    registerPreview({ fullName, phone: email || phone, idNumber });
   }
 
   return (
-    <div className="auth-page">
+    <div className="auth2-shell">
       <a href="#main-content" className="skip-link">
         Skip to registration form
       </a>
 
-      <div className="auth-split">
+      <div className="auth2-card">
         <AuthShowcase />
 
-        <main id="main-content" className="auth-panel" aria-labelledby="register-heading">
-          <div className="auth-panel__top-nav">
-            <span>Already registered?</span>
-            <Link to="/login" className="auth-switch-link">
-              <span>Sign in</span>
-              <Icon name="arrowUpRight" size={14} />
-            </Link>
-          </div>
+        <main id="main-content" className="auth2-form-side" aria-labelledby="signup-heading">
+          <div className="auth2-form-box auth2-form-box--wide">
+            <CapsuleLogoMark variant="dark" />
 
-          <div className="auth-form-card auth-form-card--register">
-            <span className="auth-eyebrow">WELCOME TO MEDICLINICTRACK</span>
-            <h1 id="register-heading" className="auth-heading">
-              Let’s get you started.
+            <h1 id="signup-heading" className="auth2-title">
+              Sign Up
             </h1>
-            <p className="auth-subtitle">Create your patient account to book your first visit.</p>
+            <p className="auth2-subtitle">Create your patient account to book and track care.</p>
 
             <form onSubmit={handleSubmit} noValidate>
-              <div className="auth-field-grid">
-                <div className="auth-field">
-                  <label htmlFor="reg-fullname">Full name</label>
+              <div className="auth2-grid-2">
+                <div className="auth2-field">
+                  <label htmlFor="reg-fullname">Full Name</label>
                   <input
                     ref={fullNameRef}
                     id="reg-fullname"
-                    name="fullName"
                     type="text"
                     autoComplete="name"
-                    placeholder="Full name"
+                    placeholder="Enter full name"
                     value={fullName}
                     aria-invalid={Boolean(errors.fullName)}
-                    aria-describedby={errors.fullName ? 'reg-fullname-error' : undefined}
                     onChange={(e) => {
                       setFullName(e.target.value);
-                      if (errors.fullName) setErrors((prev) => ({ ...prev, fullName: undefined }));
+                      if (errors.fullName) setErrors((p) => ({ ...p, fullName: undefined }));
                     }}
                   />
-                  {errors.fullName && (
-                    <p id="reg-fullname-error" className="auth-field__error" role="alert">
-                      {errors.fullName}
-                    </p>
-                  )}
+                  {errors.fullName && <p className="auth2-error">{errors.fullName}</p>}
                 </div>
 
-                <div className="auth-field">
-                  <label htmlFor="reg-dob">Date of birth</label>
+                <div className="auth2-field">
+                  <label htmlFor="reg-email">Email</label>
                   <input
-                    ref={dobRef}
-                    id="reg-dob"
-                    name="dateOfBirth"
-                    type="date"
-                    autoComplete="bday"
-                    value={dateOfBirth}
-                    aria-invalid={Boolean(errors.dateOfBirth)}
-                    aria-describedby={errors.dateOfBirth ? 'reg-dob-error' : undefined}
+                    ref={emailRef}
+                    id="reg-email"
+                    type="email"
+                    autoComplete="email"
+                    placeholder="Enter your email"
+                    value={email}
+                    aria-invalid={Boolean(errors.email)}
                     onChange={(e) => {
-                      setDateOfBirth(e.target.value);
-                      if (errors.dateOfBirth) {
-                        setErrors((prev) => ({ ...prev, dateOfBirth: undefined }));
-                      }
+                      setEmail(e.target.value);
+                      if (errors.email) setErrors((p) => ({ ...p, email: undefined }));
                     }}
                   />
-                  {errors.dateOfBirth && (
-                    <p id="reg-dob-error" className="auth-field__error" role="alert">
-                      {errors.dateOfBirth}
-                    </p>
-                  )}
+                  {errors.email && <p className="auth2-error">{errors.email}</p>}
                 </div>
               </div>
 
-              <div className="auth-field-grid">
-                <div className="auth-field">
-                  <label htmlFor="reg-phone">Phone number</label>
+              <div className="auth2-grid-2">
+                <div className="auth2-field">
+                  <label htmlFor="reg-phone">Phone Number</label>
                   <input
                     ref={phoneRef}
                     id="reg-phone"
-                    name="phone"
                     type="tel"
                     autoComplete="tel"
-                    placeholder="Phone number"
+                    placeholder="7123 4567"
                     value={phone}
                     aria-invalid={Boolean(errors.phone)}
-                    aria-describedby={errors.phone ? 'reg-phone-error' : undefined}
                     onChange={(e) => {
                       setPhone(e.target.value);
-                      if (errors.phone) setErrors((prev) => ({ ...prev, phone: undefined }));
+                      if (errors.phone) setErrors((p) => ({ ...p, phone: undefined }));
                     }}
                   />
-                  {errors.phone && (
-                    <p id="reg-phone-error" className="auth-field__error" role="alert">
-                      {errors.phone}
-                    </p>
-                  )}
+                  {errors.phone && <p className="auth2-error">{errors.phone}</p>}
                 </div>
 
-                <div className="auth-field">
-                  <label htmlFor="reg-idnumber">ID number</label>
+                <div className="auth2-field">
+                  <label htmlFor="reg-id">ID Number</label>
                   <input
                     ref={idRef}
-                    id="reg-idnumber"
-                    name="idNumber"
+                    id="reg-id"
                     type="text"
-                    placeholder="ID number"
+                    placeholder="National / clinic ID"
                     value={idNumber}
                     aria-invalid={Boolean(errors.idNumber)}
-                    aria-describedby={errors.idNumber ? 'reg-idnumber-error' : undefined}
                     onChange={(e) => {
                       setIdNumber(e.target.value);
-                      if (errors.idNumber) setErrors((prev) => ({ ...prev, idNumber: undefined }));
+                      if (errors.idNumber) setErrors((p) => ({ ...p, idNumber: undefined }));
                     }}
                   />
-                  {errors.idNumber && (
-                    <p id="reg-idnumber-error" className="auth-field__error" role="alert">
-                      {errors.idNumber}
-                    </p>
-                  )}
+                  {errors.idNumber && <p className="auth2-error">{errors.idNumber}</p>}
                 </div>
               </div>
 
-              <div className="auth-field">
+              <div className="auth2-field">
                 <label htmlFor="reg-password">Password</label>
-                <div className="auth-password-wrap">
+                <div className="auth2-password-box">
                   <input
                     ref={passwordRef}
                     id="reg-password"
-                    name="password"
                     type={showPassword ? 'text' : 'password'}
                     autoComplete="new-password"
-                    placeholder="Password"
+                    placeholder="At least 8 characters"
                     value={password}
                     aria-invalid={Boolean(errors.password)}
-                    aria-describedby={errors.password ? 'reg-password-error' : 'reg-password-hint'}
                     onChange={(e) => {
                       setPassword(e.target.value);
-                      if (errors.password) setErrors((prev) => ({ ...prev, password: undefined }));
+                      if (errors.password) setErrors((p) => ({ ...p, password: undefined }));
                     }}
                   />
                   <button
                     type="button"
-                    className="auth-password-toggle"
+                    className="auth2-eye-btn"
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    aria-pressed={showPassword}
-                    onClick={() => setShowPassword((prev) => !prev)}
+                    onClick={() => setShowPassword((p) => !p)}
                   >
-                    {showPassword ? 'Hide' : 'Show'}
+                    <Icon name={showPassword ? 'eyeOff' : 'eye'} size={16} />
                   </button>
                 </div>
-                {errors.password ? (
-                  <p id="reg-password-error" className="auth-field__error" role="alert">
-                    {errors.password}
-                  </p>
-                ) : (
-                  <p id="reg-password-hint" className="auth-field__hint">
-                    Use at least 8 characters.
-                  </p>
-                )}
+                {errors.password && <p className="auth2-error">{errors.password}</p>}
               </div>
 
-              <div className="auth-checkbox-wrap">
-                <div className="auth-checkbox">
+              <div className="auth2-check-wrap">
+                <div className="auth2-check-row">
                   <input
                     ref={privacyRef}
                     id="reg-privacy"
                     type="checkbox"
                     checked={acceptedPrivacy}
-                    aria-label="I have read the privacy notice"
-                    aria-invalid={Boolean(errors.acceptedPrivacy)}
-                    aria-describedby={errors.acceptedPrivacy ? 'reg-privacy-error' : undefined}
+                    aria-label="I agree to the privacy notice"
                     onChange={(e) => {
                       setAcceptedPrivacy(e.target.checked);
                       if (errors.acceptedPrivacy) {
-                        setErrors((prev) => ({ ...prev, acceptedPrivacy: undefined }));
+                        setErrors((p) => ({ ...p, acceptedPrivacy: undefined }));
                       }
                     }}
                   />
                   <label htmlFor="reg-privacy">I have read the</label>
                   <button
                     type="button"
-                    className="auth-inline-btn"
+                    className="auth2-link-btn"
                     onClick={() => setPrivacyOpen(true)}
                   >
-                    privacy notice
+                    Privacy Notice
                   </button>
-                  <span aria-hidden="true">.</span>
                 </div>
                 {errors.acceptedPrivacy && (
-                  <p id="reg-privacy-error" className="auth-field__error" role="alert">
-                    {errors.acceptedPrivacy}
-                  </p>
+                  <p className="auth2-error">{errors.acceptedPrivacy}</p>
                 )}
               </div>
 
-              <button type="submit" className="auth-primary-btn">
-                <span>Create my account</span>
-                <Icon name="arrowRight" size={18} />
+              <button type="submit" className="auth2-btn-primary">
+                Create Account
               </button>
             </form>
-          </div>
 
-          <footer className="auth-panel__footer">
-            MediClinicTrack · Community care, connected.
-          </footer>
+            <p className="auth2-bottom-switch">
+              Already have an account?{' '}
+              <Link to="/login" className="auth2-switch-strong">
+                Log In
+              </Link>
+            </p>
+          </div>
         </main>
       </div>
 
       <ModalDialog
         open={privacyOpen}
-        eyebrow="DATA PROTECTION & PRIVACY"
-        title="How MediClinicTrack protects your information"
+        eyebrow="HEALTHCARE PRIVACY"
+        title="Your Records, Your Control"
         onClose={() => setPrivacyOpen(false)}
       >
         <p>
-          Your contact details and appointment bookings are used only to coordinate visits and
-          reminders at your community clinic.
+          MediClinicTrack separates operational scheduling from confidential clinical history.
+          Receptionists, managers and administrators only access booking and account metadata.
         </p>
         <p>
-          Receptionists, clinic managers and administrators see operational booking details only.
-          Medical histories, consultation notes and diagnoses are strictly restricted to authorised
+          Medical notes, diagnoses and test results remain strictly restricted to authorised
           clinicians caring for you.
         </p>
-        <div className="auth-modal-note">
-          <strong>Frontend preview note:</strong> Submitting this screen navigates into the Patient
-          workspace locally in browser memory; no personal data is transmitted or stored yet.
-        </div>
       </ModalDialog>
     </div>
   );
