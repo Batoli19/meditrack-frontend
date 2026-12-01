@@ -1,34 +1,36 @@
 /* =========================================================
-   Image 2 — Stethoscope Split-Screen Login & Sign Up Styles
+   Responsive Blue Split-Screen Login & Sign Up Styles
    ========================================================= */
 
 .auth2-shell {
-  min-height: 100vh;
-  background: #f0f3f7;
-  display: grid;
-  place-items: center;
-  padding: 24px;
+  min-height: 100dvh;
+  background: linear-gradient(135deg, #e2ecf9 0%, #eef3fb 50%, #dce8f7 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(12px, 2.5vw, 28px);
 }
 
 .auth2-card {
   width: min(1160px, 100%);
-  min-height: min(740px, calc(100vh - 48px));
+  min-height: min(720px, calc(100dvh - 40px));
   background: #ffffff;
-  border-radius: 6px;
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.9);
   overflow: hidden;
   display: grid;
-  grid-template-columns: 50% 50%;
-  box-shadow: 0 24px 64px rgba(15, 29, 48, 0.09);
+  grid-template-columns: 48% 52%;
+  box-shadow: 0 24px 64px rgba(18, 45, 86, 0.1);
 }
 
 /* Left Hero Image Side */
 .auth2-hero {
   position: relative;
   overflow: hidden;
-  background: linear-gradient(170deg, #dceaf6 0%, #7eaed3 55%, #3779ab 100%);
+  background: linear-gradient(170deg, #dceaf6 0%, #7eaed3 55%, #2b6cb0 100%);
   display: flex;
   align-items: flex-end;
-  min-height: 560px;
+  min-height: 520px;
 }
 
 .auth2-hero__img {
@@ -45,9 +47,9 @@
   inset: 0;
   background: linear-gradient(
     180deg,
-    rgba(218, 234, 248, 0.05) 0%,
-    rgba(66, 127, 173, 0.28) 54%,
-    rgba(47, 112, 162, 0.9) 100%
+    rgba(218, 234, 248, 0.04) 0%,
+    rgba(43, 108, 176, 0.28) 54%,
+    rgba(27, 84, 144, 0.92) 100%
   );
   pointer-events: none;
 }
@@ -55,7 +57,7 @@
 .auth2-hero__caption {
   position: relative;
   z-index: 2;
-  padding: 42px 46px;
+  padding: clamp(24px, 3.5vw, 44px);
   color: #ffffff;
   width: 100%;
 }
@@ -64,12 +66,12 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 9px;
-  margin-bottom: 18px;
+  gap: 8px;
+  margin-bottom: 14px;
 }
 
 .auth2-hero__wordmark {
-  font-size: 16px;
+  font-size: 15.5px;
   font-weight: 800;
   letter-spacing: 0.09em;
   color: #ffffff;
@@ -78,7 +80,7 @@
 .auth2-hero__tagline {
   font-size: 13px;
   line-height: 1.6;
-  color: rgba(255, 255, 255, 0.93);
+  color: rgba(255, 255, 255, 0.94);
   max-width: 340px;
 }
 
@@ -88,60 +90,62 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 40px 48px;
+  padding: clamp(24px, 4vw, 48px);
+  min-width: 0;
 }
 
 .auth2-form-box {
   width: 100%;
-  max-width: 352px;
+  max-width: 368px;
+  min-width: 0;
 }
 
 .auth2-form-box--wide {
-  max-width: 400px;
+  max-width: 416px;
 }
 
 .auth2-title {
-  margin-top: 22px;
-  font-size: 26px;
+  margin-top: 20px;
+  font-size: clamp(24px, 2.4vw, 28px);
   font-weight: 700;
   letter-spacing: -0.5px;
-  color: #16202e;
+  color: #0f172a;
 }
 
 .auth2-subtitle {
-  margin: 4px 0 18px;
-  font-size: 12.5px;
-  color: #939eae;
+  margin: 4px 0 16px;
+  font-size: 13px;
+  color: #64748b;
 }
 
-/* Subtle Role Preview Strip */
+/* Role Selector Pills */
 .auth2-role-bar {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 6px;
   margin-bottom: 18px;
 }
 
 .auth2-role-chip {
-  border: 1px solid #e5ebf3;
+  border: 1px solid #e2e8f0;
   border-radius: 999px;
   background: #f8fafc;
-  color: #64748b;
-  font-size: 10.5px;
+  color: #475569;
+  font-size: 11px;
   font-weight: 600;
-  padding: 4px 9px;
+  padding: 5px 11px;
   transition: all 0.15s ease;
 }
 
 .auth2-role-chip:hover {
-  border-color: #cbd5e1;
-  color: #1e293b;
+  border-color: #93c5fd;
+  color: #1d4ed8;
 }
 
 .auth2-role-chip.is-active {
-  background: #e9f3fb;
-  border-color: #4a9ec4;
-  color: #266794;
+  background: #eff6ff;
+  border-color: #3b82f6;
+  color: #1d4ed8;
 }
 
 /* Form Inputs */
@@ -153,35 +157,38 @@
 
 .auth2-field {
   margin-bottom: 14px;
+  min-width: 0;
 }
 
 .auth2-field label {
   display: block;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
-  color: #253244;
+  color: #1e293b;
   margin-bottom: 6px;
 }
 
 .auth2-field input {
   width: 100%;
-  height: 43px;
-  border: 1px solid #e4e9f0;
-  border-radius: 10px;
-  background: #ffffff;
+  min-width: 0;
+  height: 44px;
+  border: 1px solid #dbe3ef;
+  border-radius: 11px;
+  background: #f8fafc;
   padding: 0 14px;
-  font-size: 13px;
-  color: #182332;
-  transition: border-color 0.15s, box-shadow 0.15s;
+  font-size: 13.5px;
+  color: #0f172a;
+  transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
 }
 
 .auth2-field input::placeholder {
-  color: #b0b9c6;
+  color: #94a3b8;
 }
 
 .auth2-field input:focus {
-  border-color: #397eb0;
-  box-shadow: 0 0 0 3px rgba(57, 126, 176, 0.14);
+  border-color: #2563eb;
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
   outline: none;
 }
 
@@ -195,7 +202,7 @@
 }
 
 .auth2-password-box input {
-  padding-right: 40px;
+  padding-right: 42px;
 }
 
 .auth2-eye-btn {
@@ -206,16 +213,16 @@
   width: 30px;
   height: 30px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 7px;
   background: transparent;
-  color: #9ba6b5;
+  color: #64748b;
   display: grid;
   place-items: center;
 }
 
 .auth2-eye-btn:hover {
-  color: #397eb0;
-  background: #f3f7fb;
+  color: #1d4ed8;
+  background: #eff6ff;
 }
 
 .auth2-error {
@@ -234,8 +241,8 @@
   border: 0;
   padding: 0;
   background: transparent;
-  color: #397eb0;
-  font-size: 11.5px;
+  color: #2563eb;
+  font-size: 12px;
   font-weight: 600;
 }
 
@@ -249,6 +256,7 @@
 
 .auth2-check-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 5px;
   font-size: 12px;
@@ -258,7 +266,7 @@
 .auth2-check-row input[type='checkbox'] {
   width: 15px;
   height: 15px;
-  accent-color: #397eb0;
+  accent-color: #2563eb;
   cursor: pointer;
 }
 
@@ -266,18 +274,18 @@
   cursor: pointer;
 }
 
-/* Pill Buttons matching Image 2 */
+/* Pill Buttons */
 .auth2-btn-primary {
   width: 100%;
-  height: 44px;
+  height: 45px;
   border: 0;
   border-radius: 999px;
-  background: linear-gradient(180deg, #4389bc 0%, #3476a8 100%);
+  background: linear-gradient(180deg, #2575fc 0%, #1d5ed8 100%);
   color: #ffffff;
   font-size: 13.5px;
   font-weight: 600;
-  box-shadow: 0 6px 16px rgba(52, 118, 168, 0.24);
-  transition: filter 0.15s, transform 0.1s;
+  box-shadow: 0 8px 20px rgba(29, 94, 216, 0.24);
+  transition: filter 0.15s;
 }
 
 .auth2-btn-primary:hover {
@@ -287,12 +295,12 @@
 .auth2-btn-google {
   margin-top: 11px;
   width: 100%;
-  height: 44px;
-  border: 1px solid #e3e8f0;
+  height: 45px;
+  border: 1px solid #dbe3ef;
   border-radius: 999px;
   background: #ffffff;
-  color: #374151;
-  font-size: 12.5px;
+  color: #334155;
+  font-size: 13px;
   font-weight: 500;
   display: inline-flex;
   align-items: center;
@@ -306,40 +314,39 @@
 }
 
 .auth2-bottom-switch {
-  margin-top: 24px;
+  margin-top: 22px;
   text-align: center;
-  font-size: 11.5px;
-  color: #939eae;
+  font-size: 12px;
+  color: #64748b;
 }
 
 .auth2-switch-strong {
-  color: #1e293b;
+  color: #1d4ed8;
   font-weight: 700;
 }
 
 .auth2-switch-strong:hover {
-  color: #3476a8;
   text-decoration: underline;
 }
 
-/* Accessible Modal Dialog (shared) */
+/* Accessible Modal Dialog (shared across Auth & Dashboards) */
 .modal-dialog {
-  width: min(520px, calc(100% - 32px));
-  max-height: calc(100dvh - 48px);
-  border: 1px solid #e4e9f2;
+  width: min(540px, calc(100% - 28px));
+  max-height: calc(100dvh - 40px);
+  border: 1px solid #e2e8f0;
   border-radius: 22px;
   padding: 0;
-  color: #16202e;
-  box-shadow: 0 24px 80px rgba(14, 32, 62, 0.22);
+  color: #0f172a;
+  box-shadow: 0 28px 80px rgba(15, 29, 58, 0.22);
 }
 
 .modal-dialog::backdrop {
-  background: rgba(15, 23, 42, 0.42);
-  backdrop-filter: blur(4px);
+  background: rgba(15, 23, 42, 0.44);
+  backdrop-filter: blur(5px);
 }
 
 .modal-dialog__body {
-  padding: 26px 28px;
+  padding: clamp(20px, 3vw, 28px);
 }
 
 .modal-dialog__header {
@@ -353,7 +360,7 @@
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 1.2px;
-  color: #3476a8;
+  color: #2563eb;
 }
 
 .modal-dialog__close {
@@ -373,8 +380,8 @@
 
 .modal-dialog__title {
   margin: 12px 0 10px;
-  font-size: 22px;
-  letter-spacing: -0.5px;
+  font-size: 21px;
+  letter-spacing: -0.4px;
 }
 
 .modal-dialog__content {
@@ -382,15 +389,16 @@
   gap: 12px;
   font-size: 13.5px;
   line-height: 1.6;
-  color: #526176;
+  color: #475569;
 }
 
 .auth-modal-note {
   margin-top: 4px;
   padding: 12px 14px;
   border-radius: 12px;
-  background: #eff6fc;
-  color: #24577e;
+  background: #eff6ff;
+  border: 1px solid #dbeafe;
+  color: #1e40af;
   font-size: 12.5px;
 }
 
@@ -403,39 +411,59 @@
   height: 42px;
   border: 0;
   border-radius: 999px;
-  background: #2563eb;
+  background: #1877f2;
   color: #ffffff;
   font-size: 13.5px;
   font-weight: 600;
 }
 
-@media (max-width: 860px) {
+/* Tablet & Mobile Responsive Login */
+@media (max-width: 900px) {
   .auth2-shell {
     padding: 0;
+    align-items: stretch;
   }
 
   .auth2-card {
     grid-template-columns: 1fr;
     border-radius: 0;
-    min-height: 100vh;
+    border: 0;
+    min-height: 100dvh;
+    box-shadow: none;
   }
 
   .auth2-hero {
-    min-height: 240px;
+    min-height: 250px;
+    max-height: 300px;
   }
 
-  .auth2-hero__caption {
-    padding: 24px 28px;
+  .auth2-hero__img {
+    object-position: center 42%;
   }
 
   .auth2-form-side {
-    padding: 32px 24px 40px;
+    padding: 28px 20px 36px;
+    align-items: flex-start;
+  }
+
+  .auth2-form-box,
+  .auth2-form-box--wide {
+    max-width: 440px;
+    margin: 0 auto;
   }
 }
 
-@media (max-width: 520px) {
+@media (max-width: 540px) {
+  .auth2-hero {
+    min-height: 210px;
+  }
+
   .auth2-grid-2 {
     grid-template-columns: 1fr;
     gap: 0;
+  }
+
+  .auth2-hero__caption {
+    padding: 20px;
   }
 }
