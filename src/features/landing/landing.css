@@ -1,0 +1,1477 @@
+/* ==========================================================================
+   MediTRACK — Minimalist Apple-Grade Editorial Landing Page
+   ========================================================================== */
+
+.ml-page {
+  min-height: 100vh;
+  background: #ffffff;
+  color: #111111;
+  font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+}
+
+/* Reusable Cross + Orbit Swoosh Brand Lockup */
+.ml-brand-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: #ffffff;
+  text-decoration: none;
+  user-select: none;
+}
+
+.ml-brand-word {
+  font-size: 1.18rem;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  color: currentColor;
+}
+
+.ml-brand-word em {
+  font-style: italic;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+
+/* --------------------------------------------------------------------------
+   1. FULL-VIEWPORT LIQUID-GLASS HERO
+   -------------------------------------------------------------------------- */
+.ml-hero-outer {
+  padding: 12px;
+  background: #ffffff;
+}
+
+.ml-hero {
+  position: relative;
+  min-height: calc(100vh - 24px);
+  max-height: 900px;
+  border-radius: 26px;
+  overflow: hidden;
+  background: #2b454b url('/assets/landing-hero.jpg') center center / cover no-repeat;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 22px 32px 30px;
+  color: #ffffff;
+}
+
+.ml-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      90deg,
+      rgba(18, 34, 39, 0.34) 0%,
+      rgba(22, 39, 44, 0.12) 42%,
+      rgba(0, 0, 0, 0) 70%
+    ),
+    linear-gradient(180deg, rgba(10, 14, 16, 0.14) 0%, transparent 22%, rgba(10, 12, 14, 0.18) 100%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Liquid frosted-glass top pill bar */
+.ml-nav {
+  position: relative;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  height: 52px;
+  padding: 0 7px 0 26px;
+  border-radius: 999px;
+  background: rgba(22, 24, 26, 0.34);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow:
+    0 12px 36px rgba(0, 0, 0, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(26px) saturate(175%);
+  -webkit-backdrop-filter: blur(26px) saturate(175%);
+}
+
+.ml-nav-left,
+.ml-nav-right {
+  display: flex;
+  align-items: center;
+  gap: 26px;
+}
+
+.ml-nav-right {
+  justify-content: flex-end;
+}
+
+.ml-nav-link {
+  color: rgba(255, 255, 255, 0.88);
+  font-size: 0.82rem;
+  font-weight: 400;
+  letter-spacing: -0.005em;
+  text-decoration: none;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 4px 0;
+  transition: opacity 160ms ease;
+}
+
+.ml-nav-link:hover {
+  opacity: 0.72;
+}
+
+.ml-nav-cta {
+  height: 38px;
+  padding: 0 20px;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #0d0d0d;
+  border: none;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: transform 160ms ease, background 160ms ease;
+}
+
+.ml-nav-cta:hover {
+  background: #f5f5f5;
+  transform: scale(1.015);
+}
+
+/* Hero stage */
+.ml-hero-stage {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 520px) auto;
+  align-items: end;
+  justify-content: space-between;
+  gap: 32px;
+  padding-top: 44px;
+}
+
+.ml-hero-left {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding-top: clamp(68px, 11vh, 128px);
+}
+
+.ml-hero-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+/* Refined smaller editorial hero display headline */
+.ml-hero-title {
+  margin: 0;
+  font-size: clamp(2.05rem, 3.05vw, 2.85rem);
+  line-height: 1.09;
+  font-weight: 400;
+  letter-spacing: -0.03em;
+  color: #ffffff;
+}
+
+/* Strictly 2 clean lines on desktop */
+.ml-hero-sub {
+  margin: 0;
+  max-width: 470px;
+  font-size: 0.88rem;
+  font-weight: 400;
+  line-height: 1.55;
+  color: rgba(255, 255, 255, 0.82);
+}
+
+/* Signature Split Black + White Pill CTA */
+.ml-split-cta {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 5px 5px 20px;
+  gap: 15px;
+  border-radius: 999px;
+  background: #0a0a0a;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.22);
+  cursor: pointer;
+  margin-top: 6px;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease;
+}
+
+.ml-split-cta:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+}
+
+.ml-split-cta-meta {
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 0.8rem;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.ml-split-cta-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 20px;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #0a0a0a;
+  font-size: 0.82rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* Bottom-left physician social proof */
+.ml-hero-proof {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 48px;
+}
+
+.ml-proof-avatars {
+  display: flex;
+  align-items: center;
+  margin-bottom: 2px;
+}
+
+.ml-proof-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 255, 255, 0.92);
+  background-size: 200% 200%;
+  background-color: #1f2937;
+  margin-left: -9px;
+}
+
+.ml-proof-avatar:first-child {
+  margin-left: 0;
+}
+
+.ml-proof-text {
+  font-size: 0.76rem;
+  font-weight: 400;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.ml-proof-rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.74rem;
+  color: rgba(255, 255, 255, 0.74);
+}
+
+.ml-proof-star {
+  color: #f4b740;
+  fill: #f4b740;
+}
+
+/* Default Collapsed Pill: Ask Naledi · Clinic Guide */
+.ml-assistant-reopen {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  height: 44px;
+  padding: 0 20px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(46, 34, 28, 0.62);
+  color: #ffffff;
+  box-shadow:
+    0 14px 34px rgba(0, 0, 0, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  font-size: 0.8rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  transition: transform 160ms ease, background 160ms ease;
+}
+
+.ml-assistant-reopen:hover {
+  background: rgba(36, 26, 22, 0.76);
+  transform: translateY(-1.5px);
+}
+
+/* Expanded Floating Liquid-Glass Assistant Card */
+.ml-assistant-shell {
+  width: 326px;
+  max-width: 100%;
+  border-radius: 28px;
+  padding: 7px 7px 12px;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  box-shadow:
+    0 28px 64px rgba(0, 0, 0, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.42);
+  backdrop-filter: blur(30px) saturate(180%);
+  -webkit-backdrop-filter: blur(30px) saturate(180%);
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 240ms ease;
+}
+
+.ml-assistant-shell.is-focused {
+  transform: translateY(-5px);
+  box-shadow:
+    0 34px 76px rgba(0, 0, 0, 0.34),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+.ml-assistant-card {
+  background: #ffffff;
+  color: #111111;
+  border-radius: 22px;
+  padding: 14px;
+  min-height: 332px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.ml-assistant-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ml-assistant-id {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.ml-assistant-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  object-fit: cover;
+  object-position: center top;
+  flex-shrink: 0;
+}
+
+.ml-assistant-name {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #111111;
+  line-height: 1.2;
+}
+
+.ml-assistant-role {
+  font-size: 0.67rem;
+  color: #8e8e93;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ml-assistant-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.ml-assistant-new {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 27px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid #ededed;
+  background: #fafafa;
+  color: #1d1d1f;
+  font-size: 0.66rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.ml-assistant-close {
+  width: 27px;
+  height: 27px;
+  border-radius: 999px;
+  border: none;
+  background: transparent;
+  color: #3a3a3c;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.ml-assistant-lower {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: auto;
+  padding-top: 36px;
+}
+
+.ml-assistant-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 2px;
+}
+
+.ml-assistant-heading {
+  margin: 2px 0 0;
+  font-size: 1.2rem;
+  line-height: 1.16;
+  font-weight: 500;
+  letter-spacing: -0.024em;
+  color: #111111;
+}
+
+.ml-assistant-sub {
+  margin: 0;
+  font-size: 0.74rem;
+  color: #8e8e93;
+}
+
+.ml-assistant-reply {
+  padding: 10px 12px;
+  border-radius: 13px;
+  background: #f7f5f2;
+  color: #1d1d1f;
+  font-size: 0.74rem;
+  line-height: 1.45;
+}
+
+.ml-assistant-chips {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 5px;
+}
+
+.ml-assistant-chip {
+  padding: 6px 9px;
+  border-radius: 999px;
+  border: 1px solid #eeeeee;
+  background: #f9f9fb;
+  color: #1d1d1f;
+  font-size: 0.68rem;
+  font-weight: 400;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all 140ms ease;
+}
+
+.ml-assistant-chip:hover {
+  background: #111111;
+  color: #ffffff;
+  border-color: #111111;
+}
+
+.ml-assistant-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 4px 4px 13px;
+  border-radius: 999px;
+  border: 1px solid #ececee;
+  background: #fcfcfd;
+}
+
+.ml-assistant-input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 0.74rem;
+  color: #111111;
+}
+
+.ml-assistant-input::placeholder {
+  color: #aeaeb2;
+}
+
+.ml-assistant-send {
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  border: none;
+  background: #0a0a0a;
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.ml-assistant-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding-top: 10px;
+  font-size: 0.74rem;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.ml-assistant-next {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  background: none;
+  border: none;
+  color: #ffffff;
+  font-size: 0.74rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+/* --------------------------------------------------------------------------
+   2. SYSTEM SCHEDULE CALENDAR SHOWCASE (Body Section)
+   -------------------------------------------------------------------------- */
+.ml-section {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 120px 48px;
+}
+
+.ml-flow-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 40px;
+  margin-bottom: 48px;
+}
+
+.ml-eyebrow {
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #6e6e73;
+  margin-bottom: 12px;
+}
+
+.ml-display-h2 {
+  margin: 0;
+  font-size: clamp(2.25rem, 3.6vw, 3.2rem);
+  line-height: 1.07;
+  font-weight: 500;
+  letter-spacing: -0.035em;
+  color: #111111;
+}
+
+.ml-display-muted {
+  color: #b0b0b5;
+  display: block;
+  font-weight: 400;
+}
+
+.ml-flow-intro {
+  margin: 0;
+  max-width: 420px;
+  font-size: 0.92rem;
+  font-weight: 400;
+  line-height: 1.58;
+  color: #86868b;
+}
+
+/* Architectural Alabaster Mat + Live Framed System Calendar Window */
+.ml-calendar-mat {
+  border-radius: 28px;
+  padding: 16px;
+  background: #f6f4f0;
+  border: 1px solid #ece9e3;
+}
+
+.ml-calendar-window {
+  border-radius: 18px;
+  overflow: hidden;
+  background: #ffffff;
+  border: 1px solid #e4e4e7;
+  box-shadow:
+    0 28px 68px rgba(17, 17, 17, 0.08),
+    0 4px 14px rgba(17, 17, 17, 0.03);
+}
+
+.ml-window-chrome {
+  height: 40px;
+  padding: 0 16px;
+  background: #fafafa;
+  border-bottom: 1px solid #efefef;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ml-window-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.ml-window-dots span {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: #e4e4e7;
+}
+
+.ml-window-url {
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid #ededef;
+  font-size: 0.7rem;
+  color: #71717a;
+  letter-spacing: -0.005em;
+}
+
+.ml-window-open-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid #e4e4e7;
+  background: #ffffff;
+  color: #111111;
+  font-size: 0.7rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 140ms ease;
+}
+
+.ml-window-open-btn:hover {
+  background: #111111;
+  color: #ffffff;
+  border-color: #111111;
+}
+
+/* Embedded system workspace preview layout */
+.ml-sys-shell {
+  display: grid;
+  grid-template-columns: 196px minmax(0, 1fr);
+  background: #ffffff;
+  min-height: 620px;
+}
+
+.ml-sys-sidebar {
+  border-right: 1px solid #f0f0f2;
+  padding: 16px 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: #fcfcfd;
+}
+
+.ml-sys-sidebar-top {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.ml-sys-brand-row {
+  padding: 2px 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.ml-sys-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ml-sys-nav-item {
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 9px;
+  border: none;
+  background: transparent;
+  color: #52525b;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: left;
+}
+
+.ml-sys-nav-item.is-active {
+  background: #111317;
+  color: #ffffff;
+}
+
+.ml-sys-nav-bottom {
+  padding-top: 12px;
+  border-top: 1px solid #f1f1f3;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.ml-sys-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: #ffffff;
+}
+
+.ml-sys-topbar {
+  height: 54px;
+  padding: 0 20px;
+  border-bottom: 1px solid #f1f1f3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.ml-sys-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: #f6f6f8;
+  color: #8e8e93;
+  font-size: 0.75rem;
+  width: 280px;
+  max-width: 100%;
+}
+
+.ml-sys-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.ml-sys-bell {
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  border: 1px solid #ececee;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #18181b;
+}
+
+.ml-sys-initials {
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  background: #111317;
+  color: #ffffff;
+  font-size: 0.7rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ml-sys-canvas {
+  padding: 16px 20px 20px;
+  overflow-x: auto;
+}
+
+/* --------------------------------------------------------------------------
+   3. HAND-HELD SILVER IPHONE 15 PRO SHOWCASE (MediTrack Mobile Portal)
+   -------------------------------------------------------------------------- */
+.ml-records-band {
+  background: #f4f3ee;
+  padding: 116px 24px 0;
+  text-align: center;
+  overflow: hidden;
+}
+
+.ml-records-inner {
+  max-width: 820px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.ml-serif-h2 {
+  margin: 0 0 20px;
+  font-family: 'Instrument Serif', Georgia, 'Times New Roman', serif;
+  font-size: clamp(3.4rem, 6.2vw, 5.25rem);
+  font-weight: 400;
+  line-height: 0.94;
+  letter-spacing: -0.02em;
+  color: #3b2313;
+}
+
+.ml-records-sub {
+  margin: 0 0 32px;
+  max-width: 470px;
+  font-size: 0.94rem;
+  font-weight: 400;
+  line-height: 1.58;
+  color: #6e6359;
+}
+
+.ml-records-ctas {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 44px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.ml-store-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 46px;
+  padding: 0 22px;
+  border-radius: 11px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: linear-gradient(180deg, #262628 0%, #111112 100%);
+  color: #ffffff;
+  font-size: 0.82rem;
+  font-weight: 500;
+  cursor: pointer;
+  box-shadow:
+    0 12px 24px rgba(24, 18, 12, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  transition: transform 150ms ease, box-shadow 150ms ease;
+}
+
+.ml-store-btn:hover {
+  transform: translateY(-1.5px);
+  box-shadow:
+    0 16px 30px rgba(24, 18, 12, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+.ml-records-or {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #574f48;
+}
+
+/* Studio Hand + Silver iPhone 15 Pro Composite Rig */
+.ml-hand-phone-stage {
+  position: relative;
+  width: min(560px, 94vw);
+  margin: 0 auto;
+  line-height: 0;
+  user-select: none;
+}
+
+.ml-hand-phone-img {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+/* Calibrated to exact measured pixel coordinates of iphone-15-hand.jpg */
+.ml-iphone-screen-overlay {
+  position: absolute;
+  left: 18.3%;
+  top: 3.48%;
+  width: 41.43%;
+  height: 55.97%;
+  border-radius: 11.5% / 5.4%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  text-align: left;
+  line-height: 1.32;
+  color: #111111;
+  pointer-events: auto;
+}
+
+.ml-ios-statusbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 3.4% 8.5% 1%;
+  font-size: clamp(7.5px, 1.45vw, 10px);
+  font-weight: 700;
+  color: #111111;
+  letter-spacing: -0.02em;
+}
+
+.ml-ios-status-icons {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.ml-ios-navbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2% 6.5% 2%;
+  color: #111317;
+}
+
+.ml-ios-thread {
+  padding: 0.5% 5.5% 1.5%;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex: 1;
+}
+
+.ml-ios-msg-user {
+  align-self: flex-end;
+  max-width: 84%;
+  padding: 5px 8px;
+  border-radius: 9px 9px 2px 9px;
+  background: #f3f2ef;
+  color: #262626;
+  font-size: clamp(6.4px, 1.1vw, 7.7px);
+  line-height: 1.34;
+}
+
+.ml-ios-msg-bot {
+  align-self: flex-start;
+  max-width: 92%;
+  padding: 5px 8px;
+  border-radius: 9px 9px 9px 2px;
+  background: #f7f6f4;
+  color: #262626;
+  font-size: clamp(6.4px, 1.1vw, 7.7px);
+  line-height: 1.35;
+}
+
+.ml-ios-vitals-card {
+  border-radius: 10px;
+  border: 1px solid #ebe8e3;
+  background: #ffffff;
+  padding: 6px 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.035);
+}
+
+.ml-ios-vitals-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+  font-size: clamp(6.4px, 1.1vw, 7.6px);
+  font-weight: 600;
+  color: #1c1917;
+}
+
+.ml-ios-vitals-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ml-ios-vitals-badge i {
+  width: 5.5px;
+  height: 5.5px;
+  border-radius: 999px;
+  background: #16a34a;
+  display: inline-block;
+}
+
+.ml-ios-vitals-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.ml-ios-vitals-num {
+  font-size: clamp(8.8px, 1.55vw, 10.8px);
+  font-weight: 700;
+  color: #111111;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.ml-ios-vitals-sub {
+  font-size: clamp(5.8px, 1vw, 6.8px);
+  color: #78716c;
+  margin-top: 2px;
+}
+
+.ml-ios-candles {
+  display: flex;
+  align-items: flex-end;
+  gap: 3.5px;
+}
+
+.ml-ios-candle {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.5px;
+}
+
+.ml-ios-candle-stick {
+  width: 2.5px;
+  border-radius: 99px;
+  background: #ecc37e;
+}
+
+.ml-ios-candle-stick.is-strong {
+  background: #111317;
+}
+
+.ml-ios-candle span {
+  font-size: 5px;
+  color: #a8a29e;
+  font-weight: 600;
+}
+
+.ml-ios-mini-pill-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 7px;
+  border-radius: 8px;
+  background: #faf9f6;
+  border: 1px solid #efede8;
+  font-size: clamp(5.8px, 1vw, 6.9px);
+  color: #44403c;
+}
+
+.ml-ios-composer {
+  margin: 0 5.5% 4px;
+  padding: 3.5px 5px 3.5px 8px;
+  border-radius: 999px;
+  border: 1px solid #eceae6;
+  background: #faf9f7;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: clamp(6.2px, 1.05vw, 7.4px);
+  color: #a8a29e;
+}
+
+.ml-ios-wave {
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: #111317;
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Compact unclipped iOS light keyboard */
+.ml-ios-keyboard {
+  background: #d4d7dd;
+  padding: 4px 3px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.ml-ios-krow {
+  display: flex;
+  justify-content: center;
+  gap: 2.5px;
+  padding: 0 2px;
+}
+
+.ml-ios-k {
+  flex: 1;
+  max-width: 19px;
+  height: 15.5px;
+  border-radius: 3px;
+  background: #ffffff;
+  color: #111111;
+  font-size: 7.5px;
+  font-weight: 400;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.24);
+}
+
+.ml-ios-k.is-fn {
+  max-width: 24px;
+  background: #b3b8c2;
+  font-size: 6.5px;
+  font-weight: 500;
+}
+
+.ml-ios-k.is-space {
+  max-width: none;
+  flex: 4.5;
+  font-size: 6.8px;
+}
+
+.ml-ios-k.is-return {
+  max-width: 38px;
+  flex: 1.6;
+  background: #007aff;
+  color: #ffffff;
+  font-size: 6.8px;
+  font-weight: 600;
+}
+
+/* --------------------------------------------------------------------------
+   4. MINIMALIST EDITORIAL FAQ + MESH GRADIENT CARD
+   -------------------------------------------------------------------------- */
+.ml-faq-grid {
+  display: grid;
+  grid-template-columns: 320px 1fr;
+  gap: 84px;
+  align-items: stretch;
+}
+
+.ml-faq-left {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 48px;
+}
+
+.ml-faq-sub {
+  margin: 14px 0 0;
+  font-size: 0.86rem;
+  font-weight: 400;
+  line-height: 1.58;
+  color: #86868b;
+  max-width: 260px;
+}
+
+.ml-ask-card {
+  position: relative;
+  border-radius: 22px;
+  padding: 22px;
+  color: #ffffff;
+  background:
+    radial-gradient(circle at 82% 24%, #f7b659 0%, transparent 54%),
+    radial-gradient(circle at 18% 12%, #d87a2c 0%, transparent 58%),
+    linear-gradient(155deg, #c96420 0%, #832208 62%, #591404 100%);
+  box-shadow: 0 22px 48px rgba(131, 34, 8, 0.2);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.ml-ask-card-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+
+.ml-ask-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 255, 255, 0.88);
+  object-fit: cover;
+  object-position: center top;
+}
+
+.ml-ask-title {
+  margin: 0;
+  font-size: 1.08rem;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+}
+
+.ml-ask-desc {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 400;
+  line-height: 1.52;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.ml-ask-btn {
+  margin-top: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 35px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: none;
+  background: #ffffff;
+  color: #111111;
+  font-size: 0.76rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: transform 140ms ease;
+}
+
+.ml-ask-btn:hover {
+  transform: translateY(-1px);
+}
+
+.ml-faq-list {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid #ededeb;
+}
+
+.ml-faq-item {
+  border-bottom: 1px solid #ededeb;
+}
+
+.ml-faq-trigger {
+  width: 100%;
+  padding: 26px 0;
+  background: none;
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ml-faq-q {
+  font-size: 1.04rem;
+  font-weight: 500;
+  color: #111111;
+  letter-spacing: -0.015em;
+}
+
+.ml-faq-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  background: #f5f3f0;
+  color: #1d1d1f;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background 160ms ease, color 160ms ease;
+}
+
+.ml-faq-item.is-open .ml-faq-icon {
+  background: #0d0d0d;
+  color: #ffffff;
+}
+
+.ml-faq-a {
+  padding: 0 48px 26px 0;
+  font-size: 0.88rem;
+  font-weight: 400;
+  line-height: 1.62;
+  color: #86868b;
+}
+
+/* --------------------------------------------------------------------------
+   5. ARCHITECTURAL PURE-BLACK FOOTER
+   -------------------------------------------------------------------------- */
+.ml-footer {
+  background: #000000;
+  color: #ffffff;
+  padding: 80px 48px 42px;
+}
+
+.ml-footer-inner {
+  max-width: 1240px;
+  margin: 0 auto;
+}
+
+.ml-footer-grid {
+  display: grid;
+  grid-template-columns: 1.45fr 1fr 1fr 1.15fr;
+  gap: 48px;
+  padding-bottom: 56px;
+}
+
+.ml-footer-brand {
+  margin-bottom: 18px;
+}
+
+.ml-footer-blurb {
+  margin: 0 0 26px;
+  max-width: 265px;
+  font-size: 0.8rem;
+  font-weight: 400;
+  line-height: 1.58;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.ml-footer-socials {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.ml-footer-social {
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  opacity: 0.94;
+  transition: opacity 150ms ease, transform 150ms ease;
+}
+
+.ml-footer-social:hover {
+  opacity: 0.7;
+  transform: translateY(-1px);
+}
+
+.ml-footer-col-title {
+  margin: 0 0 22px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #ffffff;
+}
+
+.ml-footer-links {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+.ml-footer-link {
+  background: none;
+  border: none;
+  padding: 0;
+  color: rgba(255, 255, 255, 0.82);
+  font-size: 0.86rem;
+  font-weight: 400;
+  text-decoration: none;
+  cursor: pointer;
+  text-align: left;
+  transition: color 140ms ease;
+}
+
+.ml-footer-link:hover {
+  color: #ffffff;
+}
+
+.ml-footer-visit {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.ml-footer-visit li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.86rem;
+  color: rgba(255, 255, 255, 0.84);
+}
+
+.ml-footer-bottom {
+  border-top: 1px solid rgba(255, 255, 255, 0.22);
+  padding-top: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 0.84rem;
+  color: rgba(255, 255, 255, 0.82);
+  flex-wrap: wrap;
+}
+
+/* --------------------------------------------------------------------------
+   RESPONSIVE BREAKPOINTS
+   -------------------------------------------------------------------------- */
+@media (max-width: 1060px) {
+  .ml-section {
+    padding: 96px 24px;
+  }
+
+  .ml-sys-shell {
+    grid-template-columns: 1fr;
+  }
+
+  .ml-sys-sidebar {
+    display: none;
+  }
+
+  .ml-faq-grid {
+    grid-template-columns: 1fr;
+    gap: 48px;
+  }
+
+  .ml-footer-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 860px) {
+  .ml-hero-outer {
+    padding: 8px;
+  }
+
+  .ml-hero {
+    min-height: auto;
+    max-height: none;
+    padding: 16px 18px 24px;
+    border-radius: 20px;
+  }
+
+  .ml-nav {
+    grid-template-columns: auto auto;
+    padding: 0 7px 0 16px;
+  }
+
+  .ml-nav-left {
+    display: none;
+  }
+
+  .ml-nav-right {
+    gap: 12px;
+  }
+
+  .ml-hero-stage {
+    grid-template-columns: 1fr;
+    padding-top: 28px;
+  }
+
+  .ml-hero-left {
+    padding-top: 24px;
+  }
+
+  .ml-assistant-shell {
+    width: 100%;
+  }
+
+  .ml-flow-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .ml-footer {
+    padding: 64px 24px 36px;
+  }
+
+  .ml-footer-grid {
+    grid-template-columns: 1fr;
+  }
+}

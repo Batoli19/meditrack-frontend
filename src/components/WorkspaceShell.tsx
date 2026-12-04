@@ -21,6 +21,8 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { ModalDialog } from './ModalDialog';
+import { MediTrackEmblem, MediTrackLogo } from './BrandLogo';
+import { useRouter } from './router';
 import { useAuth } from '../features/auth/AuthContext';
 import { DEMO_USERS, type UserRole } from '../features/auth/authTypes';
 
@@ -86,6 +88,7 @@ export function WorkspaceShell({
   children,
 }: WorkspaceShellProps) {
   const { user, switchRolePreview, signOut } = useAuth();
+  const { navigate } = useRouter();
   // Normal expanded sidebar on every page by default (collapsible if desired)
   const [sidebarExpanded, setSidebarExpanded] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -123,22 +126,27 @@ export function WorkspaceShell({
         aria-label={`${activeUser.roleLabel} navigation`}
       >
         <div className="mc2-sidebar__top">
-          <button
-            type="button"
-            className="mc2-logo-mark"
-            aria-label="Home"
-            title="Home"
-            onClick={() => handleNav(navItems[0].id)}
-          >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path
-                d="M7 7.5c2.2 2.2 2.2 6.8 0 9M11.5 5.5c3.2 3.4 3.2 9.6 0 13M16 8.5c1.8 1.9 1.8 5.1 0 7"
-                stroke="#ffffff"
-                strokeWidth="2.3"
-                strokeLinecap="round"
-              />
-            </svg>
-          </button>
+          {sidebarExpanded ? (
+            <button
+              type="button"
+              className="mc2-brand-btn"
+              aria-label="MediTrack Home"
+              title="Back to MediTrack Home"
+              onClick={() => navigate('/')}
+            >
+              <MediTrackLogo variant="dark" iconSize={24} fontSize="1.06rem" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="mc2-logo-mark"
+              aria-label="MediTrack Home"
+              title="Back to MediTrack Home"
+              onClick={() => navigate('/')}
+            >
+              <MediTrackEmblem size={22} color="#ffffff" />
+            </button>
+          )}
 
           <button
             type="button"

@@ -1,52 +1,78 @@
-interface CapsuleMarkProps {
+interface MediTrackLogoProps {
   variant?: 'light' | 'dark';
+  showWordmark?: boolean;
+  iconSize?: number;
+  fontSize?: string;
 }
 
 /**
- * Capsule pill emblem matching the Login reference design (Image 2).
+ * Medical Cross + Tilted Orbit Swoosh emblem matching the MediTRACK brand mark.
  */
-export function CapsuleLogoMark({ variant = 'dark' }: CapsuleMarkProps) {
-  const isLight = variant === 'light';
-  const stroke = isLight ? '#ffffff' : '#111317';
-  const leftFill = isLight ? '#ffffff' : '#111317';
-  const dotFill = isLight ? '#ffffff' : '#111317';
-
+export function MediTrackEmblem({
+  size = 24,
+  color = 'currentColor',
+}: {
+  size?: number;
+  color?: string;
+}) {
   return (
-    <svg
-      width="44"
-      height="20"
-      viewBox="0 0 44 20"
-      fill="none"
-      aria-hidden="true"
-      className="capsule-mark"
-    >
-      <rect x="1.25" y="1.25" width="41.5" height="17.5" rx="8.75" fill={isLight ? 'rgba(255,255,255,0.14)' : '#ffffff'} stroke={stroke} strokeWidth="2" />
-      <path d="M10 2.25h12v15.5H10a7.75 7.75 0 0 1 0-15.5Z" fill={leftFill} />
-      <line x1="22" y1="1.5" x2="22" y2="18.5" stroke={stroke} strokeWidth="1.8" />
-      <circle cx="27.5" cy="7" r="1.25" fill={dotFill} />
-      <circle cx="32" cy="7" r="1.25" fill={dotFill} />
-      <circle cx="36.5" cy="7" r="1.25" fill={dotFill} />
-      <circle cx="29.5" cy="10.2" r="1.25" fill={dotFill} />
-      <circle cx="34.2" cy="10.2" r="1.25" fill={dotFill} />
-      <circle cx="27.5" cy="13.4" r="1.25" fill={dotFill} />
-      <circle cx="32" cy="13.4" r="1.25" fill={dotFill} />
-      <circle cx="36.5" cy="13.4" r="1.25" fill={dotFill} />
+    <svg width={size} height={size} viewBox="0 0 36 36" fill="none" aria-hidden="true">
+      <path
+        d="M12.5 9.5H17.5V14.5H22.5V19.5H17.5V24.5H12.5V19.5H7.5V14.5H12.5V9.5Z"
+        fill={color}
+      />
+      <path
+        d="M19.8 7.2C25.8 6.9 29.8 11.2 28.9 17.8C27.9 24.9 21.1 31.2 13.8 31.1C10.1 31.0 7.5 29.2 6.8 26.3C8.5 28.2 11.4 29.0 14.8 28.5C20.9 27.6 25.9 22.1 26.5 16.3C27.0 11.5 24.2 8.2 19.8 7.2Z"
+        fill={color}
+      />
     </svg>
   );
 }
 
 /**
- * Rounded-square 3-bar icon tile matching the top-left rail emblem of the Dashboard reference (Image 1).
+ * Primary MediTRACK lockup used across Landing, Login, Sign Up, and System Workspaces.
  */
-export function BentoRailMark() {
+export function MediTrackLogo({
+  variant = 'dark',
+  showWordmark = true,
+  iconSize = 26,
+  fontSize = '1.18rem',
+}: MediTrackLogoProps) {
+  const color = variant === 'light' ? '#ffffff' : '#111317';
+
   return (
-    <div className="bento-rail-mark" aria-label="MediClinicTrack">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <rect x="4" y="4" width="4.2" height="16" rx="2.1" fill="#2563eb" />
-        <rect x="10.2" y="8.5" width="4.2" height="11.5" rx="2.1" fill="#60a5fa" />
-        <rect x="16.4" y="13" width="4.2" height="7" rx="2.1" fill="#1d4ed8" />
-        <circle cx="18.5" cy="7.5" r="2.1" fill="#93c5fd" />
-      </svg>
-    </div>
+    <span
+      className="meditrack-brand-lockup"
+      style={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: '8px',
+        color,
+        lineHeight: 1,
+        userSelect: 'none',
+      }}
+    >
+      <MediTrackEmblem size={iconSize} color={color} />
+      {showWordmark && (
+        <span
+          style={{
+            fontSize,
+            fontWeight: 500,
+            letterSpacing: '-0.02em',
+            color,
+            fontFamily: "'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif",
+          }}
+        >
+          Medi<em style={{ fontStyle: 'italic', fontWeight: 500, letterSpacing: '0.01em' }}>TRACK</em>
+        </span>
+      )}
+    </span>
   );
+}
+
+/**
+ * Backwards-compatible export used on Login & Sign Up forms.
+ */
+export function CapsuleLogoMark({ variant = 'dark' }: { variant?: 'light' | 'dark' }) {
+  return <MediTrackLogo variant={variant} iconSize={28} fontSize="1.25rem" />;
 }

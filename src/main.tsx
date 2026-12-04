@@ -2,6 +2,7 @@ import '@fontsource/dm-sans/400.css';
 import '@fontsource/dm-sans/500.css';
 import '@fontsource/dm-sans/700.css';
 import './styles/tokens.css';
+import './features/landing/landing.css';
 import './features/auth/auth.css';
 import './styles/clinical.css';
 

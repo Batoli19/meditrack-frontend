@@ -78,6 +78,21 @@
   justify-content: space-between;
 }
 
+.mc2-brand-btn {
+  border: 0;
+  background: transparent;
+  padding: 4px 2px;
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+  border-radius: 8px;
+  transition: opacity 0.15s;
+}
+
+.mc2-brand-btn:hover {
+  opacity: 0.78;
+}
+
 .mc2-logo-mark {
   width: 38px;
   height: 38px;

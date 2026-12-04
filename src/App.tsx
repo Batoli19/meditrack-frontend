@@ -2,6 +2,7 @@ import { RouterProvider, useRouter } from './components/router';
 import { AuthProvider } from './features/auth/AuthContext';
 import { LoginPage } from './features/auth/LoginPage';
 import { RegisterPage } from './features/auth/RegisterPage';
+import { LandingPage } from './features/landing/LandingPage';
 import {
   AdminWorkspace,
   ClinicianWorkspace,
@@ -15,6 +16,8 @@ function AppRoutes() {
   const { path } = useRouter();
 
   switch (path) {
+    case '/':
+      return <LandingPage />;
     case '/register':
       return <RegisterPage />;
     case '/patient':

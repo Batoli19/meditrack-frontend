@@ -17,18 +17,14 @@ interface RouterContextValue {
 const RouterContext = createContext<RouterContextValue | null>(null);
 
 function normalizePath(rawPath: string): string {
-  if (!rawPath || rawPath === '/') return '/login';
-  return rawPath.replace(/\/+$/, '') || '/login';
+  if (!rawPath || rawPath === '/') return '/';
+  return rawPath.replace(/\/+$/, '') || '/';
 }
 
 export function RouterProvider({ children }: { children: ReactNode }) {
   const [path, setPath] = useState<string>(() => normalizePath(window.location.pathname));
 
   useEffect(() => {
-    if (window.location.pathname === '/') {
-      window.history.replaceState({}, '', '/login');
-    }
-
     const handlePopState = () => {
       setPath(normalizePath(window.location.pathname));
     };

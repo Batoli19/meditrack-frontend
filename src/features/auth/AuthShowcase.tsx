@@ -13,7 +13,6 @@ export function AuthShowcase() {
       <div className="auth2-hero__caption">
         <div className="auth2-hero__brand">
           <CapsuleLogoMark variant="light" />
-          <span className="auth2-hero__wordmark">MEDICLINICTRACK</span>
         </div>
         <p className="auth2-hero__tagline">
           Empowering Healthcare, One Click at a Time:
