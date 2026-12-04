@@ -1,133 +1,68 @@
 import { useState, type ReactNode } from 'react';
 import {
-  Activity,
   BarChart3,
   Bell,
-  Building2,
   Calendar,
   CalendarPlus,
-  ChevronDown,
-  ClipboardCheck,
+  ChevronRight,
   Clock,
   FileText,
   HelpCircle,
   LayoutDashboard,
   LogOut,
   Menu,
-  MessageSquare,
+  PanelLeftClose,
+  PanelLeftOpen,
   Search,
   Settings,
   Shield,
-  Stethoscope,
   Users,
   X,
   type LucideIcon,
 } from 'lucide-react';
-import { ClinicalAvatar, type PortraitSlot } from './ClinicalAvatar';
 import { ModalDialog } from './ModalDialog';
 import { useAuth } from '../features/auth/AuthContext';
 import { DEMO_USERS, type UserRole } from '../features/auth/authTypes';
 
-export interface RoleNavSection {
-  heading: string;
-  items: Array<{
-    id: string;
-    label: string;
-    icon: LucideIcon;
-    badge?: string;
-  }>;
+export interface RoleNavItem {
+  id: string;
+  label: string;
+  icon: LucideIcon;
 }
 
-export const ROLE_NAVIGATION: Record<UserRole, RoleNavSection[]> = {
-  clinician: [
-    {
-      heading: 'GENERAL',
-      items: [
-        { id: 'overview', label: 'Overview', icon: LayoutDashboard },
-        { id: 'schedule', label: 'My Schedule', icon: Calendar },
-        { id: 'patients', label: 'My Patients', icon: Users },
-      ],
-    },
-    {
-      heading: 'CLINICAL CARE',
-      items: [
-        { id: 'consultations', label: 'Consultations', icon: Stethoscope },
-        { id: 'followups', label: 'Follow-ups', icon: ClipboardCheck },
-      ],
-    },
-  ],
+/* Streamlined, minimal navigation per persona */
+export const ROLE_NAV_ITEMS: Record<UserRole, RoleNavItem[]> = {
   reception: [
-    {
-      heading: 'FRONT DESK',
-      items: [
-        { id: 'schedule', label: 'Schedule Desk', icon: Calendar },
-        { id: 'appointments', label: 'Appointments', icon: Clock },
-        { id: 'book', label: 'Book Visit', icon: CalendarPlus },
-      ],
-    },
-    {
-      heading: 'COORDINATION',
-      items: [
-        { id: 'patients', label: 'Patients', icon: Users },
-        { id: 'doctors', label: 'Doctors Rota', icon: Stethoscope },
-        { id: 'followups', label: 'Follow-up Calls', icon: ClipboardCheck },
-      ],
-    },
+    { id: 'schedule', label: 'Schedule Desk', icon: Calendar },
+    { id: 'appointments', label: 'Appointments', icon: Clock },
   ],
-  manager: [
-    {
-      heading: 'MANAGEMENT',
-      items: [
-        { id: 'analytics', label: 'Overview', icon: LayoutDashboard },
-        { id: 'departments', label: 'Departments', icon: Building2 },
-        { id: 'reports', label: 'Reports', icon: BarChart3 },
-      ],
-    },
-    {
-      heading: 'OPERATIONS',
-      items: [{ id: 'rota', label: 'Staff Coverage', icon: Calendar }],
-    },
+  clinician: [
+    { id: 'schedule', label: 'My Schedule', icon: Calendar },
+    { id: 'cases', label: 'Patient Cases', icon: FileText },
   ],
   patient: [
-    {
-      heading: 'MY HEALTH',
-      items: [
-        { id: 'my-overview', label: 'My Overview', icon: Activity },
-        { id: 'book', label: 'Book Appointment', icon: CalendarPlus },
-        { id: 'my-visits', label: 'Appointments', icon: Calendar },
-        { id: 'my-followups', label: 'Care Reminders', icon: FileText },
-      ],
-    },
+    { id: 'my-overview', label: 'My Visits', icon: Calendar },
+    { id: 'book', label: 'Book Visit', icon: CalendarPlus },
+  ],
+  manager: [
+    { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+    { id: 'reports', label: 'Reports', icon: BarChart3 },
   ],
   admin: [
-    {
-      heading: 'ADMINISTRATION',
-      items: [
-        { id: 'staff', label: 'Staff Accounts', icon: Users },
-        { id: 'facilities', label: 'Clinic Setup', icon: Building2 },
-        { id: 'security', label: 'Access & Security', icon: Shield },
-      ],
-    },
+    { id: 'staff', label: 'Staff Accounts', icon: Users },
+    { id: 'security', label: 'Access Control', icon: Shield },
   ],
-};
-
-const ROLE_PORTRAITS: Record<UserRole, PortraitSlot> = {
-  clinician: 'q1',
-  reception: 'q3',
-  manager: 'q4',
-  patient: 'q2',
-  admin: 'hero',
 };
 
 const ROLE_SUBTITLES: Record<UserRole, string> = {
-  clinician: 'Clinical Care Suite',
-  reception: 'Front Desk & Triage',
-  manager: 'Practice Operations',
-  patient: 'Patient Self-Service',
-  admin: 'System Governance',
+  reception: 'Front Desk Scheduling',
+  clinician: 'Clinician Schedule & Cases',
+  patient: 'Personal Health Portal',
+  manager: 'Practice Overview & Reports',
+  admin: 'Account & Role Governance',
 };
 
-const ALL_ROLES: UserRole[] = ['clinician', 'reception', 'manager', 'patient', 'admin'];
+const ALL_ROLES: UserRole[] = ['reception', 'clinician', 'patient', 'manager', 'admin'];
 
 interface WorkspaceShellProps {
   role: UserRole;
@@ -136,7 +71,7 @@ interface WorkspaceShellProps {
   searchValue?: string;
   onSearchChange?: (q: string) => void;
   searchPlaceholder?: string;
-  pendingBadgeCount?: number;
+  pendingCount?: number;
   children: ReactNode;
 }
 
@@ -146,172 +81,154 @@ export function WorkspaceShell({
   onSelectView,
   searchValue = '',
   onSearchChange,
-  searchPlaceholder = 'Search appointments, doctors, or rooms...',
-  pendingBadgeCount = 0,
+  searchPlaceholder = 'Search schedule, patient, or clinician...',
+  pendingCount = 0,
   children,
 }: WorkspaceShellProps) {
   const { user, switchRolePreview, signOut } = useAuth();
+  // Normal expanded sidebar on every page by default (collapsible if desired)
+  const [sidebarExpanded, setSidebarExpanded] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [roleModalOpen, setRoleModalOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
 
   const activeUser = user && user.role === role ? user : DEMO_USERS[role];
-  const sections = ROLE_NAVIGATION[role];
+  const navItems = ROLE_NAV_ITEMS[role];
 
-  function handleNavSelect(id: string) {
+  function handleNav(id: string) {
     onSelectView(id);
     setMobileMenuOpen(false);
   }
 
   return (
-    <div className="hb-app">
-      <a href="#hb-main-content" className="skip-link">
-        Skip to workspace content
+    <div className={`mc2-app ${sidebarExpanded ? 'is-expanded' : ''}`}>
+      <a href="#mc2-main" className="skip-link">
+        Skip to main content
       </a>
 
-      {/* Mobile Backdrop */}
       {mobileMenuOpen && (
         <div
-          className="hb-sidebar-backdrop"
+          className="mc2-backdrop"
           onClick={() => setMobileMenuOpen(false)}
           aria-hidden="true"
         />
       )}
 
-      {/* Left Sidebar (Healthence Image 1 structure + Blue theme) */}
+      {/* Slim, Clean Left Sidebar — Logo Only (No clinic name card, no MediClinicTrack text) */}
       <aside
-        className={`hb-sidebar ${mobileMenuOpen ? 'is-open' : ''}`}
+        className={`mc2-sidebar ${sidebarExpanded ? 'is-expanded' : ''} ${
+          mobileMenuOpen ? 'is-mobile-open' : ''
+        }`}
         aria-label={`${activeUser.roleLabel} navigation`}
       >
-        <div className="hb-sidebar__brand-row">
+        <div className="mc2-sidebar__top">
           <button
             type="button"
-            className="hb-brand-btn"
-            onClick={() => handleNavSelect(sections[0].items[0].id)}
+            className="mc2-logo-mark"
+            aria-label="Home"
+            title="Home"
+            onClick={() => handleNav(navItems[0].id)}
           >
-            <span className="hb-brand-mark" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-                <path
-                  d="M7 7.5c2.2 2.2 2.2 6.8 0 9M11.5 5.5c3.2 3.4 3.2 9.6 0 13M16 8.5c1.8 1.9 1.8 5.1 0 7"
-                  stroke="#ffffff"
-                  strokeWidth="2.3"
-                  strokeLinecap="round"
-                />
-              </svg>
-            </span>
-            <span className="hb-brand-name">MediClinicTrack</span>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path
+                d="M7 7.5c2.2 2.2 2.2 6.8 0 9M11.5 5.5c3.2 3.4 3.2 9.6 0 13M16 8.5c1.8 1.9 1.8 5.1 0 7"
+                stroke="#ffffff"
+                strokeWidth="2.3"
+                strokeLinecap="round"
+              />
+            </svg>
           </button>
 
           <button
             type="button"
-            className="hb-mobile-close"
-            aria-label="Close navigation menu"
+            className="mc2-collapse-btn"
+            aria-label={sidebarExpanded ? 'Collapse sidebar' : 'Expand sidebar'}
+            title={sidebarExpanded ? 'Collapse sidebar' : 'Expand sidebar'}
+            onClick={() => setSidebarExpanded((v) => !v)}
+          >
+            {sidebarExpanded ? <PanelLeftClose size={16} /> : <PanelLeftOpen size={16} />}
+          </button>
+
+          <button
+            type="button"
+            className="mc2-mobile-close"
+            aria-label="Close navigation"
             onClick={() => setMobileMenuOpen(false)}
           >
             <X size={18} />
           </button>
         </div>
 
-        {/* Facility / Persona Context Selector */}
-        <button
-          type="button"
-          className="hb-facility-card"
-          onClick={() => setRoleModalOpen(true)}
-          title="Switch persona preview"
-        >
-          <span className="hb-facility-card__icon" aria-hidden="true">
-            <Building2 size={17} />
-          </span>
-          <span className="hb-facility-card__text">
-            <strong>Central Community</strong>
-            <small>{ROLE_SUBTITLES[role]}</small>
-          </span>
-          <ChevronDown size={15} className="hb-facility-card__chevron" />
-        </button>
+        <nav className="mc2-nav" aria-label="Primary sections">
+          {navItems.map((item) => {
+            const IconComp = item.icon;
+            const isActive = item.id === activeView;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                className={`mc2-nav-btn ${isActive ? 'is-active' : ''}`}
+                aria-current={isActive ? 'page' : undefined}
+                title={item.label}
+                onClick={() => handleNav(item.id)}
+              >
+                <IconComp size={18} strokeWidth={isActive ? 2.2 : 1.85} />
+                <span className="mc2-nav-btn__label">{item.label}</span>
+              </button>
+            );
+          })}
+        </nav>
 
-        {/* Role-Specific Navigation Groups */}
-        <div className="hb-sidebar__scroll">
-          {sections.map((group) => (
-            <div key={group.heading} className="hb-nav-group">
-              <div className="hb-nav-group__title">{group.heading}</div>
-              <nav className="hb-nav-list">
-                {group.items.map((item) => {
-                  const IconComp = item.icon;
-                  const isActive = item.id === activeView;
-                  const showCount =
-                    (item.id === 'appointments' || item.id === 'schedule') &&
-                    role === 'reception' &&
-                    pendingBadgeCount > 0;
+        <div className="mc2-sidebar__bottom">
+          <button
+            type="button"
+            className="mc2-nav-btn"
+            title="Settings & Switch Persona"
+            onClick={() => setSettingsOpen(true)}
+          >
+            <Settings size={18} strokeWidth={1.85} />
+            <span className="mc2-nav-btn__label">Settings</span>
+          </button>
 
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      className={`hb-nav-item ${isActive ? 'is-active' : ''}`}
-                      aria-current={isActive ? 'page' : undefined}
-                      onClick={() => handleNavSelect(item.id)}
-                    >
-                      <IconComp size={17} strokeWidth={isActive ? 2.2 : 1.85} />
-                      <span>{item.label}</span>
-                      {showCount && (
-                        <span className="hb-nav-item__badge">{pendingBadgeCount}</span>
-                      )}
-                    </button>
-                  );
-                })}
-              </nav>
-            </div>
-          ))}
-        </div>
+          <button
+            type="button"
+            className="mc2-nav-btn"
+            title="Help Center"
+            onClick={() => setHelpOpen(true)}
+          >
+            <HelpCircle size={18} strokeWidth={1.85} />
+            <span className="mc2-nav-btn__label">Help Center</span>
+          </button>
 
-        {/* Bottom Utility Links */}
-        <div className="hb-sidebar__utility">
-          <div className="hb-nav-group__title">UTILITY</div>
-          <nav className="hb-nav-list">
-            <button
-              type="button"
-              className="hb-nav-item"
-              onClick={() => setRoleModalOpen(true)}
-            >
-              <Settings size={17} strokeWidth={1.85} />
-              <span>Switch Persona</span>
-            </button>
-            <button
-              type="button"
-              className="hb-nav-item"
-              onClick={() => setHelpOpen(true)}
-            >
-              <HelpCircle size={17} strokeWidth={1.85} />
-              <span>Help Center</span>
-            </button>
-            <button
-              type="button"
-              className="hb-nav-item hb-nav-item--logout"
-              onClick={signOut}
-            >
-              <LogOut size={17} strokeWidth={1.85} />
-              <span>Log out</span>
-            </button>
-          </nav>
+          <button
+            type="button"
+            className="mc2-nav-btn mc2-nav-btn--logout"
+            title="Log out"
+            onClick={signOut}
+          >
+            <LogOut size={18} strokeWidth={1.85} />
+            <span className="mc2-nav-btn__label">Log out</span>
+          </button>
         </div>
       </aside>
 
-      {/* Main Content Area on Subtle Blue-Grey Atmospheric Gradient */}
-      <div className="hb-workspace">
-        <header className="hb-topbar">
-          <div className="hb-topbar__left">
+      {/* Main Column */}
+      <div className="mc2-main-col">
+        {/* Ultra-Minimal Topbar: Search on Left, ONLY Bell + Initials Circle on Right */}
+        <header className="mc2-topbar">
+          <div className="mc2-topbar__left">
             <button
               type="button"
-              className="hb-burger-btn"
-              aria-label="Open navigation menu"
+              className="mc2-burger"
+              aria-label="Open navigation"
               onClick={() => setMobileMenuOpen(true)}
             >
-              <Menu size={19} />
+              <Menu size={18} />
             </button>
 
-            <div className="hb-search-box">
-              <Search size={15} className="hb-search-box__icon" />
+            <div className="mc2-search">
+              <Search size={15} className="mc2-search__icon" />
               <input
                 type="search"
                 value={searchValue}
@@ -319,158 +236,114 @@ export function WorkspaceShell({
                 placeholder={searchPlaceholder}
                 aria-label={searchPlaceholder}
               />
-              <span className="hb-search-box__kbd" aria-hidden="true">
-                Ctrl F
-              </span>
             </div>
           </div>
 
-          <div className="hb-topbar__right">
+          <div className="mc2-topbar__right">
             <button
               type="button"
-              className="hb-persona-pill"
-              onClick={() => setRoleModalOpen(true)}
-              title="Click to preview another user role"
+              className="mc2-icon-circle"
+              aria-label="Notifications"
+              title="Notifications"
+              onClick={() => setNotifOpen(true)}
             >
-              <span className="hb-persona-pill__dot" />
-              <span>{activeUser.roleLabel} View</span>
+              <Bell size={17} strokeWidth={1.9} />
+              {pendingCount > 0 && <span className="mc2-notif-dot" />}
             </button>
 
-            <div className="hb-user-capsule">
-              <button
-                type="button"
-                className="hb-capsule-icon"
-                aria-label="Notifications"
-                onClick={() => setNotifOpen(true)}
-              >
-                <Bell size={17} />
-                {pendingBadgeCount > 0 && <span className="hb-capsule-icon__dot" />}
-              </button>
-
-              <button
-                type="button"
-                className="hb-capsule-icon"
-                aria-label="Role & session switcher"
-                onClick={() => setRoleModalOpen(true)}
-              >
-                <MessageSquare size={16} />
-              </button>
-
-              <button
-                type="button"
-                className="hb-profile-btn"
-                onClick={() => setRoleModalOpen(true)}
-              >
-                <ClinicalAvatar
-                  initials={activeUser.initials}
-                  name={activeUser.fullName}
-                  portrait={ROLE_PORTRAITS[role]}
-                  size={34}
-                />
-                <span className="hb-profile-btn__meta">
-                  <strong>{activeUser.fullName}</strong>
-                  <small>{activeUser.identifier}</small>
-                </span>
-                <ChevronDown size={14} className="hb-profile-btn__chev" />
-              </button>
-            </div>
+            <button
+              type="button"
+              className="mc2-initials-btn"
+              aria-label={`${activeUser.initials} — Settings & Switch Persona`}
+              title={`${activeUser.fullName} (${activeUser.roleLabel}) — click to switch persona or sign out`}
+              onClick={() => setSettingsOpen(true)}
+            >
+              {activeUser.initials}
+            </button>
           </div>
         </header>
 
-        <main id="hb-main-content" className="hb-main">
+        <main id="mc2-main" className="mc2-content">
           {children}
         </main>
       </div>
 
-      {/* Persona Switcher Modal (Demonstrates distinct role UIs clearly!) */}
+      {/* Settings & Persona Switcher Modal */}
       <ModalDialog
-        open={roleModalOpen}
-        eyebrow="ROLE-BASED ACCESS PREVIEW"
-        title="Switch User Persona"
-        onClose={() => setRoleModalOpen(false)}
+        open={settingsOpen}
+        eyebrow="SETTINGS & PERSONA"
+        title={`${activeUser.fullName} (${activeUser.roleLabel})`}
+        onClose={() => setSettingsOpen(false)}
       >
-        <p>
-          Each MediClinicTrack persona has its own dedicated navigation, dashboard layout, and data
-          access boundary:
-        </p>
+        <p>Switch between user roles to preview each tailored interface:</p>
 
-        <div className="hb-persona-grid">
+        <div className="mc2-persona-list">
           {ALL_ROLES.map((r) => (
             <button
               key={r}
               type="button"
-              className={`hb-persona-option ${r === role ? 'is-active' : ''}`}
+              className={`mc2-persona-row ${r === role ? 'is-active' : ''}`}
               onClick={() => {
-                setRoleModalOpen(false);
+                setSettingsOpen(false);
                 switchRolePreview(r);
               }}
             >
-              <ClinicalAvatar
-                initials={DEMO_USERS[r].initials}
-                portrait={ROLE_PORTRAITS[r]}
-                size={36}
-              />
+              <span className="mc2-persona-row__badge">{DEMO_USERS[r].initials}</span>
               <div>
-                <strong>
-                  {DEMO_USERS[r].roleLabel} — {DEMO_USERS[r].fullName}
-                </strong>
+                <strong>{DEMO_USERS[r].roleLabel}</strong>
                 <span>{ROLE_SUBTITLES[r]}</span>
               </div>
+              <ChevronRight size={15} />
             </button>
           ))}
         </div>
 
         <button
           type="button"
-          className="hb-logout-modal-btn"
+          className="mc2-signout-btn"
           onClick={() => {
-            setRoleModalOpen(false);
+            setSettingsOpen(false);
             signOut();
           }}
         >
           <LogOut size={15} />
-          <span>Sign Out to Login Page</span>
+          <span>Log out</span>
         </button>
       </ModalDialog>
 
       {/* Notifications Modal */}
       <ModalDialog
         open={notifOpen}
-        eyebrow="CLINIC UPDATES"
-        title="Notifications & Access Scope"
+        eyebrow="NOTIFICATIONS"
+        title="Clinic Activity"
         onClose={() => setNotifOpen(false)}
       >
         <p>
-          Signed in as <strong>{activeUser.fullName}</strong> ({activeUser.roleLabel}).
+          Signed in as <strong>{activeUser.roleLabel}</strong>.{' '}
+          {pendingCount > 0
+            ? `${pendingCount} pending appointment request${pendingCount === 1 ? '' : 's'} in the queue.`
+            : 'All scheduled appointments are up to date.'}
         </p>
-        <div className="auth-modal-note">
-          {role === 'clinician' &&
-            'Clinician scope: Full access to assigned patient consultation records, diagnoses, and follow-up plans.'}
-          {role === 'reception' &&
-            'Reception scope: Operational appointment scheduling, check-in, and approval queue. Diagnoses are hidden.'}
-          {role === 'manager' &&
-            'Practice Manager scope: Aggregate clinic utilisation, attendance analytics, and department coverage only.'}
-          {role === 'patient' &&
-            'Patient scope: Personal appointments, self-service booking, and reminder settings only.'}
-          {role === 'admin' &&
-            'Administrator scope: Staff account provisioning, role assignment, and security settings only.'}
-        </div>
       </ModalDialog>
 
-      {/* Help Center Modal */}
+      {/* Help Modal */}
       <ModalDialog
         open={helpOpen}
-        eyebrow="SUPPORT & PRIVACY"
-        title="MediClinicTrack Help Center"
+        eyebrow="HELP CENTER"
+        title="Schedule Shortcuts"
         onClose={() => setHelpOpen(false)}
       >
         <p>
-          Double-booking protection prevents two active appointments from occupying the same
-          clinician and time slot across online, phone, and walk-in bookings.
+          <strong>Drag & Drop:</strong> Drag any appointment block to another time slot or doctor
+          column to reschedule immediately.
         </p>
         <p>
-          Confidential medical history and diagnoses are strictly restricted to authorised
-          clinicians.
+          <strong>Click Empty Slot:</strong> Click any open cell on the calendar to schedule a new
+          appointment directly into that time.
+        </p>
+        <p>
+          <strong>Click or Remove:</strong> Click a block to inspect details, update status, or
+          remove it from the calendar.
         </p>
       </ModalDialog>
     </div>

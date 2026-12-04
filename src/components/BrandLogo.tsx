@@ -7,9 +7,9 @@ interface CapsuleMarkProps {
  */
 export function CapsuleLogoMark({ variant = 'dark' }: CapsuleMarkProps) {
   const isLight = variant === 'light';
-  const stroke = isLight ? '#ffffff' : '#182433';
-  const leftFill = isLight ? '#5eb5db' : '#4a9ec4';
-  const dotFill = isLight ? '#ffffff' : '#182433';
+  const stroke = isLight ? '#ffffff' : '#111317';
+  const leftFill = isLight ? '#ffffff' : '#111317';
+  const dotFill = isLight ? '#ffffff' : '#111317';
 
   return (
     <svg

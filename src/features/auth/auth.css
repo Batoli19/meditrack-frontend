@@ -4,7 +4,7 @@
 
 .auth2-shell {
   min-height: 100dvh;
-  background: linear-gradient(135deg, #e2ecf9 0%, #eef3fb 50%, #dce8f7 100%);
+  background: #f4f4f5;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -12,25 +12,25 @@
 }
 
 .auth2-card {
-  width: min(1160px, 100%);
-  min-height: min(720px, calc(100dvh - 40px));
+  width: min(1120px, 100%);
+  min-height: min(680px, calc(100dvh - 40px));
   background: #ffffff;
-  border-radius: 20px;
-  border: 1px solid rgba(255, 255, 255, 0.9);
+  border-radius: 18px;
+  border: 1px solid #e4e4e7;
   overflow: hidden;
   display: grid;
   grid-template-columns: 48% 52%;
-  box-shadow: 0 24px 64px rgba(18, 45, 86, 0.1);
+  box-shadow: 0 20px 54px rgba(9, 9, 11, 0.08);
 }
 
-/* Left Hero Image Side */
+/* Left Hero Image Side — Original Clinical Blue & White Photo */
 .auth2-hero {
   position: relative;
   overflow: hidden;
   background: linear-gradient(170deg, #dceaf6 0%, #7eaed3 55%, #2b6cb0 100%);
   display: flex;
   align-items: flex-end;
-  min-height: 520px;
+  min-height: 500px;
 }
 
 .auth2-hero__img {
@@ -127,10 +127,10 @@
 }
 
 .auth2-role-chip {
-  border: 1px solid #e2e8f0;
+  border: 1px solid #e4e4e7;
   border-radius: 999px;
-  background: #f8fafc;
-  color: #475569;
+  background: #fafafa;
+  color: #52525b;
   font-size: 11px;
   font-weight: 600;
   padding: 5px 11px;
@@ -138,14 +138,14 @@
 }
 
 .auth2-role-chip:hover {
-  border-color: #93c5fd;
-  color: #1d4ed8;
+  border-color: #a1a1aa;
+  color: #09090b;
 }
 
 .auth2-role-chip.is-active {
-  background: #eff6ff;
-  border-color: #3b82f6;
-  color: #1d4ed8;
+  background: #111317;
+  border-color: #111317;
+  color: #ffffff;
 }
 
 /* Form Inputs */
@@ -186,9 +186,9 @@
 }
 
 .auth2-field input:focus {
-  border-color: #2563eb;
+  border-color: #111317;
   background: #ffffff;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+  box-shadow: 0 0 0 3px rgba(17, 19, 23, 0.08);
   outline: none;
 }
 
@@ -241,7 +241,7 @@
   border: 0;
   padding: 0;
   background: transparent;
-  color: #2563eb;
+  color: #18181b;
   font-size: 12px;
   font-weight: 600;
 }
@@ -266,7 +266,7 @@
 .auth2-check-row input[type='checkbox'] {
   width: 15px;
   height: 15px;
-  accent-color: #2563eb;
+  accent-color: #111317;
   cursor: pointer;
 }
 
@@ -274,32 +274,32 @@
   cursor: pointer;
 }
 
-/* Pill Buttons */
+/* Matte-Black Primary Pill Button */
 .auth2-btn-primary {
   width: 100%;
-  height: 45px;
+  height: 44px;
   border: 0;
   border-radius: 999px;
-  background: linear-gradient(180deg, #2575fc 0%, #1d5ed8 100%);
+  background: #111317;
   color: #ffffff;
   font-size: 13.5px;
   font-weight: 600;
-  box-shadow: 0 8px 20px rgba(29, 94, 216, 0.24);
-  transition: filter 0.15s;
+  box-shadow: 0 6px 16px rgba(9, 9, 11, 0.16);
+  transition: background 0.15s;
 }
 
 .auth2-btn-primary:hover {
-  filter: brightness(0.96);
+  background: #27272a;
 }
 
 .auth2-btn-google {
-  margin-top: 11px;
+  margin-top: 10px;
   width: 100%;
-  height: 45px;
-  border: 1px solid #dbe3ef;
+  height: 44px;
+  border: 1px solid #d4d4d8;
   border-radius: 999px;
   background: #ffffff;
-  color: #334155;
+  color: #18181b;
   font-size: 13px;
   font-weight: 500;
   display: inline-flex;
@@ -310,18 +310,18 @@
 }
 
 .auth2-btn-google:hover {
-  background: #f8fafc;
+  background: #fafafa;
 }
 
 .auth2-bottom-switch {
   margin-top: 22px;
   text-align: center;
   font-size: 12px;
-  color: #64748b;
+  color: #71717a;
 }
 
 .auth2-switch-strong {
-  color: #1d4ed8;
+  color: #09090b;
   font-weight: 700;
 }
 
@@ -360,7 +360,7 @@
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 1.2px;
-  color: #2563eb;
+  color: #52525b;
 }
 
 .modal-dialog__close {
@@ -396,9 +396,9 @@
   margin-top: 4px;
   padding: 12px 14px;
   border-radius: 12px;
-  background: #eff6ff;
-  border: 1px solid #dbeafe;
-  color: #1e40af;
+  background: #f4f4f5;
+  border: 1px solid #e4e4e7;
+  color: #27272a;
   font-size: 12.5px;
 }
 
@@ -411,7 +411,7 @@
   height: 42px;
   border: 0;
   border-radius: 999px;
-  background: #1877f2;
+  background: #111317;
   color: #ffffff;
   font-size: 13.5px;
   font-weight: 600;

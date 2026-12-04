@@ -559,8 +559,13 @@ interface ClinicStoreValue {
   appointments: ClinicAppointment[];
   followUps: FollowUpTask[];
   staffAccounts: StaffAccount[];
-  isSlotTaken: (doctorId: string, date: string, slot: TimeSlot) => boolean;
+  isSlotTaken: (doctorId: string, date: string, slot: TimeSlot, excludeId?: string) => boolean;
   bookAppointment: (input: BookInput) => { ok: boolean; error?: string; appointment?: ClinicAppointment };
+  rescheduleAppointment: (
+    id: string,
+    target: { doctorId?: string; date?: string; timeSlot: TimeSlot },
+  ) => { ok: boolean; error?: string };
+  removeAppointment: (id: string) => void;
   updateAppointmentStatus: (id: string, status: AppointmentStatus) => void;
   saveClinicalNote: (aptId: string, diagnosis: string) => void;
   addFollowUp: (patientId: string, doctorName: string, department: Department, summary: string, dueDate: string) => void;
@@ -578,14 +583,61 @@ export function ClinicStoreProvider({ children }: { children: ReactNode }) {
   const [followUps, setFollowUps] = useState<FollowUpTask[]>(INITIAL_FOLLOWUPS);
   const [staffAccounts, setStaffAccounts] = useState<StaffAccount[]>(INITIAL_STAFF);
 
-  function isSlotTaken(doctorId: string, date: string, slot: TimeSlot): boolean {
+  function isSlotTaken(
+    doctorId: string,
+    date: string,
+    slot: TimeSlot,
+    excludeId?: string,
+  ): boolean {
     return appointments.some(
       (a) =>
+        a.id !== excludeId &&
         a.doctorId === doctorId &&
         a.date === date &&
         a.timeSlot === slot &&
         a.status !== 'Cancelled',
     );
+  }
+
+  function rescheduleAppointment(
+    id: string,
+    target: { doctorId?: string; date?: string; timeSlot: TimeSlot },
+  ) {
+    const existing = appointments.find((a) => a.id === id);
+    if (!existing) return { ok: false, error: 'Appointment not found.' };
+
+    const nextDocId = target.doctorId ?? existing.doctorId;
+    const nextDate = target.date ?? existing.date;
+    const nextSlot = target.timeSlot;
+
+    if (isSlotTaken(nextDocId, nextDate, nextSlot, id)) {
+      return {
+        ok: false,
+        error: 'Target time slot is already occupied for that clinician.',
+      };
+    }
+
+    const doc = doctors.find((d) => d.id === nextDocId);
+    setAppointments((prev) =>
+      prev.map((a) =>
+        a.id === id
+          ? {
+              ...a,
+              doctorId: nextDocId,
+              department: doc?.department ?? a.department,
+              roomCode: doc?.room ?? a.roomCode,
+              date: nextDate,
+              timeSlot: nextSlot,
+              timeRangeLabel: slotRange(nextSlot),
+            }
+          : a,
+      ),
+    );
+    return { ok: true };
+  }
+
+  function removeAppointment(id: string) {
+    setAppointments((prev) => prev.filter((a) => a.id !== id));
   }
 
   function bookAppointment(input: BookInput) {
@@ -708,6 +760,8 @@ export function ClinicStoreProvider({ children }: { children: ReactNode }) {
         staffAccounts,
         isSlotTaken,
         bookAppointment,
+        rescheduleAppointment,
+        removeAppointment,
         updateAppointmentStatus,
         saveClinicalNote,
         addFollowUp,
