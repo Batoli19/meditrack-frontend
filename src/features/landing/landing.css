@@ -37,244 +37,296 @@
 }
 
 /* --------------------------------------------------------------------------
-   1. FULL-VIEWPORT LIQUID-GLASS HERO
+   1. ELECTRIC AZURE BLUE HERO (Exact Haptici Pixel-Matched Canvas)
    -------------------------------------------------------------------------- */
 .ml-hero-outer {
-  padding: 12px;
+  padding: 0;
   background: #ffffff;
 }
 
 .ml-hero {
   position: relative;
-  min-height: calc(100vh - 24px);
-  max-height: 900px;
-  border-radius: 26px;
+  width: 100%;
+  height: 100vh;
+  min-height: 560px;
+  max-height: 100vh;
+  border-radius: 0;
   overflow: hidden;
-  background: #2b454b url('/assets/landing-hero.jpg') center center / cover no-repeat;
+  background: #3b86ff url('/assets/hero-blue-scrubs.jpg') right center / cover no-repeat;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 22px 32px 30px;
+  padding: 22px 54px 0;
   color: #ffffff;
 }
 
+/* Zero muddy vignette — pure seamless #3b86ff azure blue */
 .ml-hero::before {
   content: '';
   position: absolute;
   inset: 0;
-  background:
-    linear-gradient(
-      90deg,
-      rgba(18, 34, 39, 0.34) 0%,
-      rgba(22, 39, 44, 0.12) 42%,
-      rgba(0, 0, 0, 0) 70%
-    ),
-    linear-gradient(180deg, rgba(10, 14, 16, 0.14) 0%, transparent 22%, rgba(10, 12, 14, 0.18) 100%);
+  background: linear-gradient(
+    90deg,
+    rgba(59, 134, 255, 0.25) 0%,
+    rgba(59, 134, 255, 0) 45%
+  );
   pointer-events: none;
   z-index: 0;
 }
 
-/* Liquid frosted-glass top pill bar */
-.ml-nav {
-  position: relative;
-  z-index: 3;
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  height: 52px;
-  padding: 0 7px 0 26px;
-  border-radius: 999px;
-  background: rgba(22, 24, 26, 0.34);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  box-shadow:
-    0 12px 36px rgba(0, 0, 0, 0.12),
-    inset 0 1px 0 rgba(255, 255, 255, 0.18);
-  backdrop-filter: blur(26px) saturate(175%);
-  -webkit-backdrop-filter: blur(26px) saturate(175%);
+/* Exact delicate white orbital vector curves matching reference */
+.ml-hero-arcs {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
 }
 
-.ml-nav-left,
-.ml-nav-right {
+/* Crisp open top bar */
+.ml-nav {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  height: 48px;
+}
+
+.ml-nav-right-group {
   display: flex;
   align-items: center;
   gap: 26px;
 }
 
-.ml-nav-right {
-  justify-content: flex-end;
+.ml-nav-links {
+  display: flex;
+  align-items: center;
+  gap: 28px;
 }
 
 .ml-nav-link {
-  color: rgba(255, 255, 255, 0.88);
-  font-size: 0.82rem;
+  color: rgba(255, 255, 255, 0.94);
+  font-size: 0.74rem;
   font-weight: 400;
-  letter-spacing: -0.005em;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   text-decoration: none;
   background: none;
   border: none;
   cursor: pointer;
   padding: 4px 0;
-  transition: opacity 160ms ease;
+  transition: opacity 150ms ease;
 }
 
 .ml-nav-link:hover {
   opacity: 0.72;
 }
 
+.ml-nav-divider {
+  width: 1px;
+  height: 20px;
+  background: rgba(255, 255, 255, 0.45);
+}
+
+.ml-nav-icon-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: opacity 150ms ease;
+}
+
+.ml-nav-icon-btn:hover {
+  opacity: 0.76;
+}
+
 .ml-nav-cta {
-  height: 38px;
-  padding: 0 20px;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  height: 44px;
+  padding: 0 7px 0 22px;
   border-radius: 999px;
   background: #ffffff;
-  color: #0d0d0d;
+  color: #0f172a;
   border: none;
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
+  font-size: 0.82rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
   cursor: pointer;
-  transition: transform 160ms ease, background 160ms ease;
+  box-shadow: 0 8px 22px rgba(24, 78, 184, 0.16);
+  transition: transform 150ms ease, box-shadow 150ms ease;
 }
 
 .ml-nav-cta:hover {
-  background: #f5f5f5;
-  transform: scale(1.015);
+  transform: translateY(-1px);
+  box-shadow: 0 12px 28px rgba(24, 78, 184, 0.24);
 }
 
-/* Hero stage */
-.ml-hero-stage {
+.ml-nav-cta-dot {
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  background: #3b86ff;
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Middle hero editorial row — exact placement of EMERGENCY CARE + center-left paragraph */
+.ml-hero-mid {
   position: relative;
-  z-index: 2;
+  z-index: 3;
   flex: 1;
   display: grid;
-  grid-template-columns: minmax(0, 520px) auto;
-  align-items: end;
+  grid-template-columns: 30% minmax(0, 320px) 1fr;
+  align-items: start;
+  padding-top: clamp(18px, 3.2vh, 38px);
+}
+
+.ml-hero-kicker {
+  display: inline-flex;
+  align-items: center;
   justify-content: space-between;
-  gap: 32px;
-  padding-top: 44px;
-}
-
-.ml-hero-left {
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding-top: clamp(68px, 11vh, 128px);
-}
-
-.ml-hero-copy {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 16px;
-}
-
-/* Refined smaller editorial hero display headline */
-.ml-hero-title {
-  margin: 0;
-  font-size: clamp(2.05rem, 3.05vw, 2.85rem);
-  line-height: 1.09;
-  font-weight: 400;
-  letter-spacing: -0.03em;
+  gap: 28px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.72);
   color: #ffffff;
-}
-
-/* Strictly 2 clean lines on desktop */
-.ml-hero-sub {
-  margin: 0;
-  max-width: 470px;
-  font-size: 0.88rem;
+  font-size: 0.74rem;
   font-weight: 400;
-  line-height: 1.55;
-  color: rgba(255, 255, 255, 0.82);
-}
-
-/* Signature Split Black + White Pill CTA */
-.ml-split-cta {
-  display: inline-flex;
-  align-items: center;
-  padding: 5px 5px 5px 20px;
-  gap: 15px;
-  border-radius: 999px;
-  background: #0a0a0a;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.22);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  background: none;
+  border-top: 0;
+  border-left: 0;
+  border-right: 0;
   cursor: pointer;
-  margin-top: 6px;
-  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease;
+  width: fit-content;
 }
 
-.ml-split-cta:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
-}
-
-.ml-split-cta-meta {
-  color: rgba(255, 255, 255, 0.9);
-  font-size: 0.8rem;
+.ml-hero-mid-copy {
+  margin: clamp(32px, 6.5vh, 78px) 0 0;
+  font-size: 0.82rem;
   font-weight: 400;
-  white-space: nowrap;
+  line-height: 1.58;
+  color: rgba(255, 255, 255, 0.92);
+  max-width: 295px;
 }
 
-.ml-split-cta-action {
+/* Giant ultra-clean regular-weight cropped white wordmark — visible above the fold! */
+.ml-hero-wordmark-row {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-start;
+  margin-top: auto;
+  margin-left: -46px;
+  width: 68%;
+  overflow: hidden;
+  padding-bottom: 4px;
+}
+
+.ml-hero-giant-word {
+  margin: 0;
+  font-size: clamp(4.8rem, 13.8vw, 12.2rem);
+  font-weight: 400;
+  line-height: 0.78;
+  letter-spacing: -0.045em;
+  color: #ffffff;
+  user-select: none;
+  white-space: nowrap;
+  transform: translateY(4%);
+}
+
+.ml-hero-glass-pill {
+  position: absolute;
+  left: 34%;
+  bottom: 24px;
+  z-index: 5;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  height: 40px;
-  padding: 0 20px;
+  gap: 14px;
+  padding: 7px 9px 7px 9px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.42) 0%,
+    rgba(255, 255, 255, 0.62) 50%,
+    rgba(255, 255, 255, 0.44) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.68);
+  box-shadow:
+    0 18px 40px rgba(24, 78, 184, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(20px) saturate(165%);
+  -webkit-backdrop-filter: blur(20px) saturate(165%);
+  color: #ffffff;
+  cursor: pointer;
+  transition: transform 180ms ease, background 180ms ease;
+}
+
+.ml-hero-glass-pill:hover {
+  transform: translateY(-2px);
+}
+
+.ml-hero-pill-avatars {
+  display: inline-flex;
+  align-items: center;
+}
+
+.ml-hero-pill-photo {
+  width: 42px;
+  height: 42px;
+  border-radius: 999px;
+  object-fit: cover;
+  object-position: center top;
+  border: 2px solid #ffffff;
+}
+
+.ml-hero-pill-user {
+  width: 42px;
+  height: 42px;
   border-radius: 999px;
   background: #ffffff;
-  color: #0a0a0a;
-  font-size: 0.82rem;
+  color: #3b86ff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: -12px;
+  box-shadow: 0 4px 12px rgba(24, 78, 184, 0.14);
+}
+
+.ml-hero-pill-label {
+  font-size: 0.78rem;
   font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #ffffff;
+  text-shadow: 0 1px 4px rgba(15, 52, 128, 0.28);
+  padding: 0 6px;
   white-space: nowrap;
 }
 
-/* Bottom-left physician social proof */
-.ml-hero-proof {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-top: 48px;
-}
-
-.ml-proof-avatars {
-  display: flex;
-  align-items: center;
-  margin-bottom: 2px;
-}
-
-.ml-proof-avatar {
-  width: 34px;
-  height: 34px;
+.ml-hero-pill-arrow {
+  width: 42px;
+  height: 42px;
   border-radius: 999px;
-  border: 1.5px solid rgba(255, 255, 255, 0.92);
-  background-size: 200% 200%;
-  background-color: #1f2937;
-  margin-left: -9px;
-}
-
-.ml-proof-avatar:first-child {
-  margin-left: 0;
-}
-
-.ml-proof-text {
-  font-size: 0.76rem;
-  font-weight: 400;
-  color: rgba(255, 255, 255, 0.88);
-}
-
-.ml-proof-rating {
+  background: #ffffff;
+  color: #3b86ff;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  font-size: 0.74rem;
-  color: rgba(255, 255, 255, 0.74);
-}
-
-.ml-proof-star {
-  color: #f4b740;
-  fill: #f4b740;
+  justify-content: center;
 }
 
 /* Default Collapsed Pill: Ask Naledi · Clinic Guide */

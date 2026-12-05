@@ -1,12 +1,12 @@
 import { useEffect, useState, type CSSProperties, type DragEvent, type FormEvent } from 'react';
 import {
-  Calendar,
   Check,
   ChevronLeft,
   ChevronRight,
-  GripVertical,
+  Inbox,
   Mail,
   MessageSquare,
+  MoreHorizontal,
   Phone,
   Plus,
   Trash2,
@@ -17,7 +17,7 @@ import { ModalDialog } from '../../components/ModalDialog';
 import type { UserRole } from '../auth/authTypes';
 import {
   ACTIVE_WEEK_DATES,
-  ALL_DEPARTMENTS,
+  CLINICS,
   CLINIC_TIME_SLOTS,
   TODAY_ISO,
   useClinicStore,
@@ -30,29 +30,27 @@ const GRID_HOURS: Array<{
   hourLabel: string;
   primarySlot: TimeSlot;
   slots: TimeSlot[];
-  isBreak?: boolean;
+  showNowLine?: boolean;
 }> = [
-  { hourLabel: '9 AM', primarySlot: '09:00 AM', slots: ['09:00 AM', '09:30 AM'] },
-  { hourLabel: '10 AM', primarySlot: '10:00 AM', slots: ['10:00 AM', '10:30 AM'] },
-  { hourLabel: '11 AM', primarySlot: '11:00 AM', slots: ['11:00 AM', '11:30 AM'] },
-  { hourLabel: '12 PM', primarySlot: '11:30 AM', slots: [], isBreak: true },
-  { hourLabel: '1 PM', primarySlot: '02:00 PM', slots: [], isBreak: true },
-  { hourLabel: '2 PM', primarySlot: '02:00 PM', slots: ['02:00 PM', '02:30 PM'] },
-  { hourLabel: '3 PM', primarySlot: '03:00 PM', slots: ['03:00 PM', '03:30 PM'] },
+  { hourLabel: '09:00', primarySlot: '09:00 AM', slots: ['09:00 AM', '09:30 AM'], showNowLine: true },
+  { hourLabel: '10:00', primarySlot: '10:00 AM', slots: ['10:00 AM', '10:30 AM'] },
+  { hourLabel: '11:00', primarySlot: '11:00 AM', slots: ['11:00 AM', '11:30 AM'] },
+  { hourLabel: '02:00', primarySlot: '02:00 PM', slots: ['02:00 PM', '02:30 PM'] },
+  { hourLabel: '03:00', primarySlot: '03:00 PM', slots: ['03:00 PM', '03:30 PM'] },
 ];
 
-function accentFor(status: AppointmentStatus): string {
+function pastelToneFor(status: AppointmentStatus): string {
   switch (status) {
     case 'Completed':
-      return 'is-completed';
-    case 'Cancelled':
-      return 'is-cancelled';
+      return 'is-mint';
     case 'Checked In':
-      return 'is-checkedin';
+      return 'is-sky';
     case 'Pending':
-      return 'is-pending';
+      return 'is-lavender';
+    case 'Cancelled':
+      return 'is-blush';
     default:
-      return 'is-scheduled';
+      return 'is-sky';
   }
 }
 
@@ -65,12 +63,15 @@ interface ScheduleCalendarSectionProps {
   role: UserRole;
   defaultAxis?: 'doctors' | 'weekdays';
   searchQuery?: string;
+  showRequestDrawer?: boolean;
+  embedded?: boolean;
 }
 
 export function ScheduleCalendarSection({
   role,
-  defaultAxis = 'doctors',
+  defaultAxis = 'weekdays',
   searchQuery = '',
+  embedded = false,
 }: ScheduleCalendarSectionProps) {
   const {
     doctors,
@@ -81,32 +82,47 @@ export function ScheduleCalendarSection({
     rescheduleAppointment,
     removeAppointment,
     updateAppointmentStatus,
+    approveRequest,
     saveClinicalNote,
+    logReminder,
+    registerQuickPatient,
   } = useClinicStore();
 
   const [axisMode, setAxisMode] = useState<'doctors' | 'weekdays'>(defaultAxis);
   const [selectedDate, setSelectedDate] = useState<string>(TODAY_ISO);
-  const [statusFilter, setStatusFilter] = useState<string>('All');
-  const [deptFilter, setDeptFilter] = useState<string>('All');
 
   // Drag & Drop State
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [dragOverKey, setDragOverKey] = useState<string | null>(null);
 
-  // macOS Genie-Zoom Focus Modal State
+  // Clean Focus / Reminder Modal State
   const [selectedApt, setSelectedApt] = useState<ClinicAppointment | null>(null);
   const [genieClosing, setGenieClosing] = useState(false);
-  const [genieOrigin, setGenieOrigin] = useState<GenieOrigin>({ dx: 0, dy: -160 });
+  const [genieOrigin, setGenieOrigin] = useState<GenieOrigin>({ dx: 0, dy: -120 });
   const [noteDraft, setNoteDraft] = useState('');
   const [sentReminders, setSentReminders] = useState<Record<string, string[]>>({});
 
-  // Add New Appointment Modal State
+  // Pending Requests Pop-Up Modal (replaces crowded right column!)
+  const [requestsOpen, setRequestsOpen] = useState(false);
+  const [assignMap, setAssignMap] = useState<Record<string, string>>({});
+
+  // Clean Centered 2-Column Create Appointment Modal (exact Image 4)
   const [addOpen, setAddOpen] = useState(false);
+  const [patientSearch, setPatientSearch] = useState('');
+  const [newPatientMode, setNewPatientMode] = useState(false);
+  const [newPatName, setNewPatName] = useState('');
+  const [newPatPhone, setNewPatPhone] = useState('');
+  const [newPatDob, setNewPatDob] = useState('1994-05-12');
+  const [newPatId, setNewPatId] = useState('');
+  const [newPatError, setNewPatError] = useState<string | null>(null);
   const [patientId, setPatientId] = useState(patients[0]?.id ?? 'PT-2026-001');
   const [doctorId, setDoctorId] = useState(doctors[0]?.id ?? 'doc-dube');
+  const [clinicName, setClinicName] = useState<string>(CLINICS[0]);
+  const [bookingChannel, setBookingChannel] = useState<'Phone' | 'Walk-in' | 'Online'>('Phone');
   const [bookDate, setBookDate] = useState(TODAY_ISO);
-  const [bookSlot, setBookSlot] = useState<TimeSlot>('11:00 AM');
+  const [bookSlot, setBookSlot] = useState<TimeSlot>('10:00 AM');
   const [visitType, setVisitType] = useState('General Consultation');
+  const [reminderPref, setReminderPref] = useState<'SMS' | 'Email'>('SMS');
   const [formError, setFormError] = useState<string | null>(null);
   const [toast, setToast] = useState<{ type: 'info' | 'error'; text: string } | null>(null);
 
@@ -121,33 +137,28 @@ export function ScheduleCalendarSection({
 
   const visibleAppointments = appointments.filter((a) => {
     if (role === 'patient' && a.patientId !== 'PT-2026-001') return false;
-    if (statusFilter !== 'All' && a.status !== statusFilter) return false;
-    if (deptFilter !== 'All' && a.department !== deptFilter) return false;
+    if (role === 'clinician' && a.doctorId !== 'doc-dube') return false;
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
       const doc = doctors.find((d) => d.id === a.doctorId);
-      if (
-        !a.patientName.toLowerCase().includes(q) &&
-        !a.visitType.toLowerCase().includes(q) &&
-        !doc?.name.toLowerCase().includes(q)
-      ) {
-        return false;
-      }
+      const hit =
+        a.patientName.toLowerCase().includes(q) ||
+        a.visitType.toLowerCase().includes(q) ||
+        (doc?.name.toLowerCase().includes(q) ?? false);
+      if (!hit) return false;
     }
     return true;
   });
 
+  const pendingQueue = appointments.filter((a) => a.status === 'Pending');
+
   function openAptFromCard(apt: ClinicAppointment, el: HTMLElement | null) {
     if (el) {
       const rect = el.getBoundingClientRect();
-      const cx = rect.left + rect.width / 2;
-      const cy = rect.top + rect.height / 2;
       setGenieOrigin({
-        dx: Math.round(cx - window.innerWidth / 2),
-        dy: Math.round(cy - window.innerHeight / 2),
+        dx: Math.round(rect.left + rect.width / 2 - window.innerWidth / 2),
+        dy: Math.round(rect.top + rect.height / 2 - window.innerHeight / 2),
       });
-    } else {
-      setGenieOrigin({ dx: 0, dy: -160 });
     }
     setGenieClosing(false);
     setSelectedApt(apt);
@@ -155,25 +166,24 @@ export function ScheduleCalendarSection({
   }
 
   function closeGenieModal() {
-    if (!selectedApt || genieClosing) return;
     setGenieClosing(true);
     window.setTimeout(() => {
       setSelectedApt(null);
       setGenieClosing(false);
-    }, 240);
+    }, 220);
   }
 
-  function triggerReminder(channel: 'SMS' | 'Call' | 'Email') {
+  function handleSendReminder(channel: 'SMS' | 'Call' | 'Email') {
     if (!selectedApt) return;
-    const entry = `${channel} reminder sent`;
+    logReminder(selectedApt.id, channel);
     setSentReminders((prev) => {
       const list = prev[selectedApt.id] ?? [];
-      if (list.includes(entry)) return prev;
-      return { ...prev, [selectedApt.id]: [...list, entry] };
+      if (list.includes(channel)) return prev;
+      return { ...prev, [selectedApt.id]: [...list, channel] };
     });
     setToast({
       type: 'info',
-      text: `${channel} reminder logged for ${selectedApt.patientName} (${selectedApt.date} · ${selectedApt.timeSlot}).`,
+      text: `${channel} sent to ${selectedApt.patientName} and logged in outreach.`,
     });
   }
 
@@ -183,6 +193,7 @@ export function ScheduleCalendarSection({
     setBookDate(prefillDate);
     setBookSlot(prefillSlot);
     setFormError(null);
+    setNewPatientMode(false);
     setAddOpen(true);
   }
 
@@ -192,17 +203,10 @@ export function ScheduleCalendarSection({
     e.dataTransfer.effectAllowed = 'move';
   }
 
-  function handleDragEnd() {
-    setDraggingId(null);
-    setDragOverKey(null);
-  }
-
   function handleCellDragOver(e: DragEvent<HTMLDivElement>, cellKey: string) {
     e.preventDefault();
     e.dataTransfer.dropEffect = 'move';
-    if (dragOverKey !== cellKey) {
-      setDragOverKey(cellKey);
-    }
+    if (dragOverKey !== cellKey) setDragOverKey(cellKey);
   }
 
   function handleCellDrop(
@@ -214,22 +218,12 @@ export function ScheduleCalendarSection({
     setDraggingId(null);
     setDragOverKey(null);
     if (!aptId) return;
-
     const res = rescheduleAppointment(aptId, target);
     if (!res.ok) {
-      setToast({ type: 'error', text: res.error ?? 'Could not move appointment.' });
+      setToast({ type: 'error', text: res.error ?? 'Slot already occupied.' });
       return;
     }
-    setToast({
-      type: 'info',
-      text: `Rescheduled to ${target.timeSlot}${target.date ? ` (${target.date})` : ''}.`,
-    });
-  }
-
-  function handleQuickRemove(e: React.MouseEvent, apt: ClinicAppointment) {
-    e.stopPropagation();
-    removeAppointment(apt.id);
-    setToast({ type: 'info', text: `Removed ${apt.patientName} from schedule.` });
+    setToast({ type: 'info', text: `Moved appointment to ${target.timeSlot}.` });
   }
 
   async function handleAddSubmit(e: FormEvent<HTMLFormElement>) {
@@ -238,10 +232,12 @@ export function ScheduleCalendarSection({
     const res = await bookAppointment({
       patientId,
       doctorId,
+      clinicName,
+      bookingChannel,
       date: bookDate,
       timeSlot: bookSlot,
       visitType,
-      reminderChannel: 'Email',
+      reminderChannel: reminderPref,
       requireApproval: role === 'patient',
     });
     if (!res.ok) {
@@ -249,20 +245,46 @@ export function ScheduleCalendarSection({
       return;
     }
     setAddOpen(false);
-    setToast({
-      type: 'info',
-      text: `Added ${visitType} on ${bookDate} at ${bookSlot}.`,
-    });
+    setToast({ type: 'info', text: `Booked ${visitType} on ${bookDate} at ${bookSlot}.` });
   }
 
-  function renderDraggableCard(apt: ClinicAppointment) {
-    const tone = accentFor(apt.status);
+  function handleQuickRegisterPatient() {
+    setNewPatError(null);
+    if (!newPatName.trim() || !newPatPhone.trim()) {
+      setNewPatError('Enter full name and phone number first.');
+      return;
+    }
+    const res = registerQuickPatient({
+      fullName: newPatName,
+      phone: newPatPhone,
+      dateOfBirth: newPatDob,
+      nationalId: newPatId,
+    });
+    if (!res.ok) {
+      setNewPatError(res.error ?? 'Duplicate patient detected.');
+      return;
+    }
+    if (res.patient) {
+      setPatientId(res.patient.id);
+      setPatientSearch(res.patient.fullName);
+    }
+    setNewPatientMode(false);
+    setNewPatName('');
+    setNewPatPhone('');
+    setNewPatId('');
+  }
+
+  function renderEventCard(apt: ClinicAppointment) {
+    const tone = pastelToneFor(apt.status);
     return (
       <div
         key={apt.id}
-        draggable
+        draggable={!embedded}
         onDragStart={(e) => handleDragStart(e, apt.id)}
-        onDragEnd={handleDragEnd}
+        onDragEnd={() => {
+          setDraggingId(null);
+          setDragOverKey(null);
+        }}
         onClick={(e) => {
           e.stopPropagation();
           openAptFromCard(apt, e.currentTarget);
@@ -275,39 +297,35 @@ export function ScheduleCalendarSection({
             openAptFromCard(apt, e.currentTarget);
           }
         }}
-        className={`mc2-flip-wrap ${draggingId === apt.id ? 'is-dragging' : ''}`}
+        className={`cal-ev ${tone} ${draggingId === apt.id ? 'is-dragging' : ''}`}
       >
-        <div className="mc2-flip-inner">
-          {/* Front Face: Minimal Color-Only Card (No written status label!) */}
-          <div className={`mc2-flip-face mc2-flip-front ${tone}`}>
-            <span className="mc2-block__title">
-              <GripVertical size={12} className="mc2-block__grip" />
-              <strong>{apt.patientName}</strong>
-            </span>
+        <div className="cal-ev__top">
+          <ClinicalAvatar
+            portrait={apt.patientPortrait}
+            initials={apt.patientInitials}
+            name={apt.patientName}
+            size={28}
+          />
+          <div className="cal-ev__meta">
+            <strong>{apt.patientName}</strong>
+            <span>{apt.timeSlot.replace(/\s+[AP]M$/, '')} • 30 min</span>
           </div>
-
-          {/* Back Face: Smooth Hover Flip reveals more info & quick remove */}
-          <div className={`mc2-flip-face mc2-flip-back ${tone}`}>
-            <div className="mc2-flip-back__top">
-              <strong>{apt.visitType}</strong>
-              <button
-                type="button"
-                className="mc2-flip-remove"
-                aria-label={`Remove ${apt.patientName}`}
-                title="Remove"
-                onClick={(e) => handleQuickRemove(e, apt)}
-              >
-                <X size={11} />
-              </button>
-            </div>
-            <span className="mc2-flip-back__meta">
-              {apt.roomCode} · {apt.timeSlot} · Click for reminders
-            </span>
-          </div>
+          <MoreHorizontal size={14} className="cal-ev__more" />
         </div>
+        <div className="cal-ev__pill">{apt.visitType}</div>
       </div>
     );
   }
+
+  const matchedPatients = patients.filter((p) => {
+    if (!patientSearch.trim()) return true;
+    const q = patientSearch.toLowerCase();
+    return (
+      p.fullName.toLowerCase().includes(q) ||
+      p.phone.toLowerCase().includes(q) ||
+      p.id.toLowerCase().includes(q)
+    );
+  });
 
   const activeDoc = selectedApt
     ? doctors.find((d) => d.id === selectedApt.doctorId)
@@ -315,35 +333,52 @@ export function ScheduleCalendarSection({
   const activeReminders = selectedApt ? sentReminders[selectedApt.id] ?? [] : [];
 
   return (
-    <div className="mc2-schedule-wrap">
-      {/* Compact Single-Line Header */}
-      <div className="mc2-page-bar">
-        <div className="mc2-page-bar__left">
-          <h1 className="mc2-title">
-            {role === 'clinician' ? 'My Schedule' : 'Schedule'}
-          </h1>
+    <div className="cal-shell">
+      {/* Top Header Row — Exact AI Manager Calendar & Booking */}
+      <div className="cal-header">
+        <h1 className="cal-title">
+          {role === 'clinician' ? (
+            <>
+              My Schedule <span>&amp; Visits</span>
+            </>
+          ) : (
+            <>
+              Calendar <span>&amp; Booking</span>
+            </>
+          )}
+        </h1>
 
-          <div className="mc2-segmented" role="group" aria-label="Schedule view mode">
+        <div className="cal-header-actions">
+          {role === 'reception' && !embedded && (
             <button
               type="button"
-              className={`mc2-seg-btn ${axisMode === 'doctors' ? 'is-active' : ''}`}
-              onClick={() => setAxisMode('doctors')}
+              className="cal-btn-outline"
+              onClick={() => setRequestsOpen(true)}
             >
-              Doctors Grid
+              <Inbox size={14} />
+              <span>Pending Requests ({pendingQueue.length})</span>
             </button>
-            <button
-              type="button"
-              className={`mc2-seg-btn ${axisMode === 'weekdays' ? 'is-active' : ''}`}
-              onClick={() => setAxisMode('weekdays')}
-            >
-              Week View
-            </button>
-          </div>
+          )}
+          <button
+            type="button"
+            className="cal-btn-dark"
+            onClick={() => openAddForSlot(doctors[0].id, selectedDate, '10:00 AM')}
+          >
+            <Plus size={14} />
+            <span>New Appointment</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Sub-Header Date & View Bar */}
+      <div className="cal-subbar">
+        <div className="cal-month-group">
+          <strong>October 2026</strong>
+          <span>Oct 19, 2026 – Oct 23, 2026</span>
         </div>
 
-        <div className="mc2-page-bar__right">
-          <div className="mc2-filter-chip">
-            <Calendar size={13} />
+        <div className="cal-controls">
+          <div className="cal-today-pill">
             <button
               type="button"
               aria-label="Previous day"
@@ -351,62 +386,32 @@ export function ScheduleCalendarSection({
             >
               <ChevronLeft size={13} />
             </button>
-            <span>{axisMode === 'doctors' ? selectedDate : 'Oct 19 – 23, 2026'}</span>
+            <button type="button" onClick={() => setSelectedDate(TODAY_ISO)}>
+              Today
+            </button>
             <button
               type="button"
               aria-label="Next day"
-              onClick={() => setSelectedDate(TODAY_ISO)}
+              onClick={() => setSelectedDate('2026-10-22')}
             >
               <ChevronRight size={13} />
             </button>
           </div>
 
           <select
-            className="mc2-select-chip"
-            aria-label="Filter by status"
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
+            className="cal-view-select"
+            aria-label="Calendar view mode"
+            value={axisMode}
+            onChange={(e) => setAxisMode(e.target.value as 'weekdays' | 'doctors')}
           >
-            <option value="All">All Statuses</option>
-            <option value="Scheduled">Scheduled</option>
-            <option value="Checked In">Checked In</option>
-            <option value="Pending">Pending</option>
-            <option value="Completed">Completed</option>
-            <option value="Cancelled">Cancelled</option>
+            <option value="weekdays">Week View</option>
+            <option value="doctors">Doctors Grid</option>
           </select>
-
-          <select
-            className="mc2-select-chip"
-            aria-label="Filter by department"
-            value={deptFilter}
-            onChange={(e) => setDeptFilter(e.target.value)}
-          >
-            <option value="All">All Departments</option>
-            {ALL_DEPARTMENTS.map((d) => (
-              <option key={d} value={d}>
-                {d}
-              </option>
-            ))}
-          </select>
-
-          {role !== 'manager' && (
-            <button
-              type="button"
-              className="mc2-btn-black"
-              onClick={() => openAddForSlot(doctors[0].id, selectedDate, '11:00 AM')}
-            >
-              <Plus size={15} />
-              <span>Add New</span>
-            </button>
-          )}
         </div>
       </div>
 
       {toast && (
-        <div
-          className={`mc2-toast ${toast.type === 'error' ? 'is-error' : ''}`}
-          role="status"
-        >
+        <div className={`cal-toast ${toast.type === 'error' ? 'is-error' : ''}`}>
           <span>{toast.text}</span>
           <button type="button" onClick={() => setToast(null)}>
             Dismiss
@@ -414,173 +419,210 @@ export function ScheduleCalendarSection({
         </div>
       )}
 
-      {/* Full-Width Blank-White Notion Calendar Canvas */}
-      <section className="mc2-notion-board" aria-label="Interactive drag and drop clinic schedule">
-        <div className="mc2-notion-hint">
-          <span>Drag blocks to reschedule · Hover for details · Click for reminders</span>
-          <div className="mc2-color-key" aria-label="Status color key">
-            <span>
-              <i className="mc2-key-dot is-completed" />
-              Completed
-            </span>
-            <span>
-              <i className="mc2-key-dot is-checkedin" />
-              Checked In
-            </span>
-            <span>
-              <i className="mc2-key-dot is-scheduled" />
-              Scheduled / Pending
-            </span>
-            <span>
-              <i className="mc2-key-dot is-cancelled" />
-              Cancelled
-            </span>
-          </div>
+      {/* Spacious Minimalist White Grid (Exact Reference!) */}
+      <div className="cal-board">
+        {/* Column Headers */}
+        <div
+          className="cal-grid-head"
+          style={{
+            gridTemplateColumns:
+              axisMode === 'weekdays'
+                ? '68px repeat(5, minmax(150px, 1fr))'
+                : `68px repeat(${doctors.length}, minmax(180px, 1fr))`,
+          }}
+        >
+          <div />
+          {axisMode === 'weekdays'
+            ? ACTIVE_WEEK_DATES.map((d) => (
+                <div
+                  key={d.iso}
+                  className={`cal-col-head ${d.isToday ? 'is-today' : ''}`}
+                >
+                  {d.short} {d.dayNum}
+                </div>
+              ))
+            : doctors.map((doc) => (
+                <div key={doc.id} className="cal-col-head is-doc">
+                  <strong>{doc.name}</strong>
+                  <span>{doc.department}</span>
+                </div>
+              ))}
         </div>
 
-        <div className="mc2-notion-scroll">
-          {axisMode === 'doctors' ? (
-            <div className="mc2-notion-grid mc2-notion-grid--4">
-              <div className="mc2-notion-head">
-                <div className="mc2-notion-corner" />
-                {doctors.map((doc) => (
-                  <div key={doc.id} className="mc2-notion-doc-col">
-                    <ClinicalAvatar
-                      initials={doc.initials}
-                      name={doc.name}
-                      portrait={doc.portrait}
-                      size={28}
-                    />
-                    <div>
-                      <strong>{doc.name}</strong>
-                      <span>{doc.specialty}</span>
-                    </div>
-                  </div>
-                ))}
+        {/* Time Rows */}
+        <div className="cal-grid-body">
+          {GRID_HOURS.map((row) => (
+            <div
+              key={row.hourLabel}
+              className="cal-row"
+              style={{
+                gridTemplateColumns:
+                  axisMode === 'weekdays'
+                    ? '68px repeat(5, minmax(150px, 1fr))'
+                    : `68px repeat(${doctors.length}, minmax(180px, 1fr))`,
+              }}
+            >
+              <div className="cal-time-cell">
+                <span>{row.hourLabel}</span>
               </div>
 
-              {GRID_HOURS.map((row) => (
-                <div key={row.hourLabel} className="mc2-notion-row">
-                  <div className="mc2-notion-hour">{row.hourLabel}</div>
+              {/* Signature Electric-Blue Live Time Pill + Dotted Horizontal Line */}
+              {row.showNowLine && (
+                <div className="cal-now-line" aria-hidden="true">
+                  <span className="cal-now-pill">09:50</span>
+                  <div className="cal-now-dots" />
+                </div>
+              )}
 
-                  {doctors.map((doc) => {
-                    const cellKey = `doc:${doc.id}:${row.hourLabel}`;
-                    if (row.isBreak) {
-                      return (
-                        <div
-                          key={cellKey}
-                          className="mc2-notion-cell is-break"
-                          aria-hidden="true"
-                        />
-                      );
-                    }
-
-                    const cellAppts = visibleAppointments.filter(
-                      (a) => a.doctorId === doc.id && row.slots.includes(a.timeSlot),
+              {axisMode === 'weekdays'
+                ? ACTIVE_WEEK_DATES.map((d) => {
+                    const cellKey = `${d.iso}-${row.hourLabel}`;
+                    const cellApts = visibleAppointments.filter(
+                      (a) => a.date === d.iso && row.slots.includes(a.timeSlot),
                     );
-                    const isOver = dragOverKey === cellKey;
-
                     return (
                       <div
                         key={cellKey}
-                        className={`mc2-notion-cell ${isOver ? 'is-drop-target' : ''}`}
+                        className={`cal-cell ${dragOverKey === cellKey ? 'is-over' : ''}`}
+                        onDragOver={(e) => handleCellDragOver(e, cellKey)}
+                        onDragLeave={() => setDragOverKey(null)}
+                        onDrop={(e) =>
+                          handleCellDrop(e, { date: d.iso, timeSlot: row.primarySlot })
+                        }
+                        onClick={() => {
+                          if (cellApts.length === 0) {
+                            openAddForSlot(doctors[0].id, d.iso, row.primarySlot);
+                          }
+                        }}
+                      >
+                        {cellApts.length > 0 ? (
+                          cellApts.slice(0, 1).map((apt) => renderEventCard(apt))
+                        ) : (
+                          <div className="cal-empty-add" aria-hidden="true">
+                            <Plus size={14} />
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })
+                : doctors.map((doc) => {
+                    const cellKey = `${doc.id}-${row.hourLabel}`;
+                    const cellApts = visibleAppointments.filter(
+                      (a) =>
+                        a.doctorId === doc.id &&
+                        a.date === selectedDate &&
+                        row.slots.includes(a.timeSlot),
+                    );
+                    return (
+                      <div
+                        key={cellKey}
+                        className={`cal-cell ${dragOverKey === cellKey ? 'is-over' : ''}`}
                         onDragOver={(e) => handleCellDragOver(e, cellKey)}
                         onDragLeave={() => setDragOverKey(null)}
                         onDrop={(e) =>
                           handleCellDrop(e, {
                             doctorId: doc.id,
+                            date: selectedDate,
                             timeSlot: row.primarySlot,
                           })
                         }
                         onClick={() => {
-                          if (cellAppts.length === 0) {
+                          if (cellApts.length === 0) {
                             openAddForSlot(doc.id, selectedDate, row.primarySlot);
                           }
                         }}
                       >
-                        {cellAppts.map(renderDraggableCard)}
+                        {cellApts.length > 0 ? (
+                          cellApts.slice(0, 1).map((apt) => renderEventCard(apt))
+                        ) : (
+                          <div className="cal-empty-add" aria-hidden="true">
+                            <Plus size={14} />
+                          </div>
+                        )}
                       </div>
                     );
                   })}
-                </div>
-              ))}
             </div>
-          ) : (
-            <div className="mc2-notion-grid mc2-notion-grid--5">
-              <div className="mc2-notion-head">
-                <div className="mc2-notion-corner" />
-                {ACTIVE_WEEK_DATES.map((day) => (
-                  <button
-                    key={day.iso}
-                    type="button"
-                    className={`mc2-notion-day-col ${day.iso === selectedDate ? 'is-today' : ''}`}
-                    onClick={() => setSelectedDate(day.iso)}
-                  >
-                    {day.label}
-                  </button>
-                ))}
-              </div>
-
-              {GRID_HOURS.map((row) => (
-                <div key={row.hourLabel} className="mc2-notion-row">
-                  <div className="mc2-notion-hour">{row.hourLabel}</div>
-
-                  {ACTIVE_WEEK_DATES.map((day) => {
-                    const cellKey = `day:${day.iso}:${row.hourLabel}`;
-                    if (row.isBreak) {
-                      return (
-                        <div
-                          key={cellKey}
-                          className="mc2-notion-cell is-break"
-                          aria-hidden="true"
-                        />
-                      );
-                    }
-
-                    const cellAppts = visibleAppointments.filter(
-                      (a) => a.date === day.iso && row.slots.includes(a.timeSlot),
-                    );
-                    const isOver = dragOverKey === cellKey;
-
-                    return (
-                      <div
-                        key={cellKey}
-                        className={`mc2-notion-cell ${isOver ? 'is-drop-target' : ''}`}
-                        onDragOver={(e) => handleCellDragOver(e, cellKey)}
-                        onDragLeave={() => setDragOverKey(null)}
-                        onDrop={(e) =>
-                          handleCellDrop(e, {
-                            date: day.iso,
-                            timeSlot: row.primarySlot,
-                          })
-                        }
-                        onClick={() => {
-                          if (cellAppts.length === 0) {
-                            openAddForSlot(doctors[0].id, day.iso, row.primarySlot);
-                          }
-                        }}
-                      >
-                        {cellAppts.map(renderDraggableCard)}
-                      </div>
-                    );
-                  })}
-                </div>
-              ))}
-            </div>
-          )}
+          ))}
         </div>
-      </section>
+      </div>
 
-      {/* macOS Genie-Zoom Focus Modal with Blurred Backdrop & SMS / Call / Email Reminders */}
+      {/* Pending Requests Pop-Up Modal (Confirm Slot pop-up instead of crowded sidebar!) */}
+      <ModalDialog
+        open={requestsOpen}
+        eyebrow="PENDING REQUESTS"
+        title={`Review & Confirm Requests (${pendingQueue.length})`}
+        onClose={() => setRequestsOpen(false)}
+      >
+        {pendingQueue.length === 0 ? (
+          <p className="mc2-empty">All pending patient requests have been processed.</p>
+        ) : (
+          <div className="cal-req-modal-list">
+            {pendingQueue.map((req) => {
+              const chosenDoc = assignMap[req.id] ?? req.doctorId;
+              return (
+                <div key={req.id} className="cal-req-row">
+                  <div className="cal-req-info">
+                    <strong>{req.patientName}</strong>
+                    <span>
+                      {req.visitType} · {req.date} at {req.timeSlot}
+                    </span>
+                  </div>
+                  <div className="cal-req-controls">
+                    <select
+                      value={chosenDoc}
+                      onChange={(e) =>
+                        setAssignMap((prev) => ({ ...prev, [req.id]: e.target.value }))
+                      }
+                    >
+                      {doctors.map((d) => (
+                        <option key={d.id} value={d.id}>
+                          {d.name}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      className="cal-btn-dark"
+                      onClick={() => {
+                        const res = approveRequest(req.id, chosenDoc);
+                        if (!res.ok) {
+                          setToast({ type: 'error', text: res.error ?? 'Slot conflict.' });
+                        } else {
+                          setToast({
+                            type: 'info',
+                            text: `Confirmed ${req.patientName} on ${req.date} at ${req.timeSlot}.`,
+                          });
+                        }
+                      }}
+                    >
+                      Confirm
+                    </button>
+                    <button
+                      type="button"
+                      className="cal-btn-outline"
+                      onClick={() => {
+                        updateAppointmentStatus(req.id, 'Cancelled', 'Declined');
+                        setToast({ type: 'info', text: `Declined ${req.patientName}.` });
+                      }}
+                    >
+                      Decline
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </ModalDialog>
+
+      {/* Clean Genie-Zoom Appointment Detail & Reminder Modal */}
       {selectedApt && (
         <div
           className={`mc2-genie-backdrop ${genieClosing ? 'is-closing' : ''}`}
+          onClick={closeGenieModal}
           role="dialog"
           aria-modal="true"
-          aria-labelledby="genie-title"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) closeGenieModal();
-          }}
         >
           <div
             className={`mc2-genie-sheet ${genieClosing ? 'is-closing' : ''}`}
@@ -590,123 +632,103 @@ export function ScheduleCalendarSection({
                 '--genie-dy': `${genieOrigin.dy}px`,
               } as CSSProperties
             }
+            onClick={(e) => e.stopPropagation()}
           >
             <div className="mc2-genie-head">
               <div>
                 <span className="mc2-genie-eyebrow">
-                  <i className={`mc2-key-dot ${accentFor(selectedApt.status)}`} />
-                  {selectedApt.status} · {selectedApt.department}
+                  {selectedApt.department} · {selectedApt.roomCode}
                 </span>
-                <h2 id="genie-title">{selectedApt.patientName}</h2>
-                <p className="mc2-genie-sub">{selectedApt.visitType}</p>
+                <h2>{selectedApt.patientName}</h2>
+                <p>
+                  {selectedApt.visitType} · {selectedApt.date} at {selectedApt.timeSlot}
+                </p>
               </div>
-
               <button
                 type="button"
                 className="mc2-genie-close"
-                aria-label="Close appointment details"
+                aria-label="Close"
                 onClick={closeGenieModal}
               >
                 <X size={16} />
               </button>
             </div>
 
-            <div className="mc2-detail-grid">
+            <div className="mc2-genie-meta">
               <div>
-                <span>Date & Time</span>
-                <strong>
-                  {selectedApt.date} · {selectedApt.timeRangeLabel}
-                </strong>
+                <span>Clinician</span>
+                <strong>{activeDoc?.name ?? 'Assigned Clinician'}</strong>
               </div>
               <div>
-                <span>Clinician & Suite</span>
-                <strong>
-                  {activeDoc?.name ?? 'Clinician'} ({selectedApt.roomCode})
-                </strong>
+                <span>Status</span>
+                <strong>{selectedApt.status}</strong>
+              </div>
+              <div>
+                <span>Clinic</span>
+                <strong>{selectedApt.clinicName ?? CLINICS[0]}</strong>
               </div>
             </div>
 
-            {/* Reminder Controls: SMS / Call / Email */}
-            <div className="mc2-reminder-box">
-              <span className="mc2-reminder-box__label">Send Patient Reminder</span>
-              <div className="mc2-reminder-btns">
+            {/* Real-Time Reminders (logs directly to People Contacted & Emails Sent!) */}
+            <div className="mc2-genie-reminders">
+              <span className="mc2-genie-section-label">Send Patient Reminder (Real-Time)</span>
+              <div className="mc2-reminder-grid">
                 <button
                   type="button"
-                  className={`mc2-rem-btn ${
-                    activeReminders.includes('SMS reminder sent') ? 'is-sent' : ''
-                  }`}
-                  onClick={() => triggerReminder('SMS')}
+                  className={`mc2-rem-btn ${activeReminders.includes('SMS') ? 'is-sent' : ''}`}
+                  onClick={() => handleSendReminder('SMS')}
                 >
-                  {activeReminders.includes('SMS reminder sent') ? (
-                    <Check size={14} />
-                  ) : (
-                    <MessageSquare size={14} />
-                  )}
-                  <span>Send SMS</span>
+                  {activeReminders.includes('SMS') ? <Check size={15} /> : <MessageSquare size={15} />}
+                  <span>{activeReminders.includes('SMS') ? 'SMS Sent' : 'Send SMS'}</span>
                 </button>
-
                 <button
                   type="button"
-                  className={`mc2-rem-btn ${
-                    activeReminders.includes('Call reminder sent') ? 'is-sent' : ''
-                  }`}
-                  onClick={() => triggerReminder('Call')}
+                  className={`mc2-rem-btn ${activeReminders.includes('Call') ? 'is-sent' : ''}`}
+                  onClick={() => handleSendReminder('Call')}
                 >
-                  {activeReminders.includes('Call reminder sent') ? (
-                    <Check size={14} />
-                  ) : (
-                    <Phone size={14} />
-                  )}
-                  <span>Call Reminder</span>
+                  {activeReminders.includes('Call') ? <Check size={15} /> : <Phone size={15} />}
+                  <span>{activeReminders.includes('Call') ? 'Called' : 'Call Patient'}</span>
                 </button>
-
                 <button
                   type="button"
-                  className={`mc2-rem-btn ${
-                    activeReminders.includes('Email reminder sent') ? 'is-sent' : ''
-                  }`}
-                  onClick={() => triggerReminder('Email')}
+                  className={`mc2-rem-btn ${activeReminders.includes('Email') ? 'is-sent' : ''}`}
+                  onClick={() => handleSendReminder('Email')}
                 >
-                  {activeReminders.includes('Email reminder sent') ? (
-                    <Check size={14} />
-                  ) : (
-                    <Mail size={14} />
-                  )}
-                  <span>Send Email</span>
+                  {activeReminders.includes('Email') ? <Check size={15} /> : <Mail size={15} />}
+                  <span>{activeReminders.includes('Email') ? 'Email Sent' : 'Send Email'}</span>
                 </button>
               </div>
             </div>
 
             {role === 'clinician' && (
-              <div className="hb-modal-field" style={{ marginTop: 12 }}>
-                <label htmlFor="case-note">Clinical Diagnosis & Case Notes</label>
+              <div className="mc2-genie-notes">
+                <label htmlFor="genie-diag">Confidential Diagnosis Notes</label>
                 <textarea
-                  id="case-note"
+                  id="genie-diag"
+                  rows={2}
                   value={noteDraft}
                   onChange={(e) => setNoteDraft(e.target.value)}
-                  placeholder="Record diagnosis, vitals, or follow-up care plan..."
+                  placeholder="Clinician-only medical notes..."
                 />
                 <button
                   type="button"
-                  className="mc2-btn-black"
-                  style={{ marginTop: 6 }}
+                  className="cal-btn-dark"
                   onClick={() => {
                     saveClinicalNote(selectedApt.id, noteDraft);
-                    closeGenieModal();
-                    setToast({ type: 'info', text: 'Updated clinical case notes.' });
+                    setToast({ type: 'info', text: 'Saved clinician note.' });
                   }}
                 >
-                  Save Case Notes
+                  Save Note
                 </button>
               </div>
             )}
 
-            <div className="mc2-genie-footer">
-              <div className="hb-modal-actions-row" style={{ marginTop: 0 }}>
-                {selectedApt.status === 'Pending' && role === 'reception' && (
+            <div className="mc2-genie-foot">
+              <div className="mc2-genie-foot__left">
+                {selectedApt.status === 'Pending' && (
                   <button
                     type="button"
-                    className="mc2-btn-black"
+                    className="cal-btn-dark"
                     onClick={() => {
                       updateAppointmentStatus(selectedApt.id, 'Scheduled');
                       closeGenieModal();
@@ -715,10 +737,10 @@ export function ScheduleCalendarSection({
                     Confirm Slot
                   </button>
                 )}
-                {selectedApt.status === 'Scheduled' && role === 'reception' && (
+                {selectedApt.status === 'Scheduled' && (
                   <button
                     type="button"
-                    className="mc2-btn-black"
+                    className="cal-btn-dark"
                     onClick={() => {
                       updateAppointmentStatus(selectedApt.id, 'Checked In');
                       closeGenieModal();
@@ -727,33 +749,18 @@ export function ScheduleCalendarSection({
                     Check In
                   </button>
                 )}
-                {selectedApt.status !== 'Completed' && role === 'clinician' && (
-                  <button
-                    type="button"
-                    className="mc2-btn-outline"
-                    onClick={() => {
-                      updateAppointmentStatus(selectedApt.id, 'Completed');
-                      closeGenieModal();
-                    }}
-                  >
-                    Mark Completed
-                  </button>
-                )}
                 <button
                   type="button"
                   className="hb-btn-danger-soft"
                   onClick={() => {
                     removeAppointment(selectedApt.id);
                     closeGenieModal();
-                    setToast({ type: 'info', text: 'Removed appointment block.' });
                   }}
                 >
-                  <Trash2 size={13} style={{ marginRight: 5, verticalAlign: 'middle' }} />
-                  Remove
+                  <Trash2 size={13} /> Remove
                 </button>
               </div>
-
-              <button type="button" className="mc2-btn-outline" onClick={closeGenieModal}>
+              <button type="button" className="cal-btn-outline" onClick={closeGenieModal}>
                 Done
               </button>
             </div>
@@ -761,11 +768,11 @@ export function ScheduleCalendarSection({
         </div>
       )}
 
-      {/* Add New Appointment Modal */}
+      {/* Clean Centered 2-Column Create Appointment Modal (Exact Image 4) */}
       <ModalDialog
         open={addOpen}
-        eyebrow="ADD TO SCHEDULE"
-        title="New Appointment Block"
+        eyebrow="CREATE APPOINTMENT"
+        title="New Clinic Booking"
         onClose={() => setAddOpen(false)}
       >
         <form className="hb-form-grid" onSubmit={handleAddSubmit}>
@@ -773,37 +780,96 @@ export function ScheduleCalendarSection({
 
           {role !== 'patient' && (
             <div className="hb-modal-field">
-              <label htmlFor="add-pat">Patient</label>
+              <div className="mc2-modal-label-row">
+                <label htmlFor="pat-search">Patient</label>
+                <button
+                  type="button"
+                  className="mc2-link-btn"
+                  onClick={() => setNewPatientMode((v) => !v)}
+                >
+                  {newPatientMode ? 'Existing patient' : '+ New patient'}
+                </button>
+              </div>
+              {!newPatientMode ? (
+                <>
+                  <input
+                    id="pat-search"
+                    type="search"
+                    placeholder="Search patient name, phone, or ID..."
+                    value={patientSearch}
+                    onChange={(e) => setPatientSearch(e.target.value)}
+                  />
+                  <div className="mc2-pat-matches">
+                    {matchedPatients.slice(0, 4).map((p) => (
+                      <button
+                        key={p.id}
+                        type="button"
+                        className={`mc2-pat-chip ${patientId === p.id ? 'is-selected' : ''}`}
+                        onClick={() => setPatientId(p.id)}
+                      >
+                        <strong>{p.fullName}</strong>
+                        <span>{p.phone}</span>
+                      </button>
+                    ))}
+                  </div>
+                </>
+              ) : (
+                <div className="mc2-new-pat-box">
+                  {newPatError && <div className="hb-alert hb-alert--error">{newPatError}</div>}
+                  <div className="hb-two-col">
+                    <input
+                      type="text"
+                      placeholder="Full name"
+                      value={newPatName}
+                      onChange={(e) => setNewPatName(e.target.value)}
+                    />
+                    <input
+                      type="tel"
+                      placeholder="Phone"
+                      value={newPatPhone}
+                      onChange={(e) => setNewPatPhone(e.target.value)}
+                    />
+                  </div>
+                  <div className="hb-two-col">
+                    <input
+                      type="date"
+                      value={newPatDob}
+                      onChange={(e) => setNewPatDob(e.target.value)}
+                    />
+                    <input
+                      type="text"
+                      placeholder="Omang / ID"
+                      value={newPatId}
+                      onChange={(e) => setNewPatId(e.target.value)}
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    className="cal-btn-dark"
+                    onClick={handleQuickRegisterPatient}
+                  >
+                    Save Patient
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
+          <div className="hb-two-col">
+            <div className="hb-modal-field">
+              <label htmlFor="add-doc">Clinician</label>
               <select
-                id="add-pat"
-                value={patientId}
-                onChange={(e) => setPatientId(e.target.value)}
+                id="add-doc"
+                value={doctorId}
+                onChange={(e) => setDoctorId(e.target.value)}
               >
-                {patients.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.fullName} ({p.id})
+                {doctors.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.name}
                   </option>
                 ))}
               </select>
             </div>
-          )}
-
-          <div className="hb-modal-field">
-            <label htmlFor="add-doc">Clinician</label>
-            <select
-              id="add-doc"
-              value={doctorId}
-              onChange={(e) => setDoctorId(e.target.value)}
-            >
-              {doctors.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name} — {d.department}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="hb-two-col">
             <div className="hb-modal-field">
               <label htmlFor="add-date">Date</label>
               <select
@@ -818,9 +884,11 @@ export function ScheduleCalendarSection({
                 ))}
               </select>
             </div>
+          </div>
 
+          <div className="hb-two-col">
             <div className="hb-modal-field">
-              <label htmlFor="add-slot">Time Slot</label>
+              <label htmlFor="add-slot">Start Time</label>
               <select
                 id="add-slot"
                 value={bookSlot}
@@ -836,29 +904,60 @@ export function ScheduleCalendarSection({
                 })}
               </select>
             </div>
+            <div className="hb-modal-field">
+              <label htmlFor="add-type">Visit Type</label>
+              <select
+                id="add-type"
+                value={visitType}
+                onChange={(e) => setVisitType(e.target.value)}
+              >
+                <option>General Consultation</option>
+                <option>Routine Heart Checkup</option>
+                <option>Follow-up Review</option>
+                <option>Specialist Referral Request</option>
+              </select>
+            </div>
           </div>
 
-          <div className="hb-modal-field">
-            <label htmlFor="add-type">Visit Type</label>
-            <select
-              id="add-type"
-              value={visitType}
-              onChange={(e) => setVisitType(e.target.value)}
-            >
-              <option>General Consultation</option>
-              <option>Routine Heart Checkup</option>
-              <option>Follow-up Review</option>
-              <option>Specialist Referral Request</option>
-            </select>
+          <div className="hb-two-col">
+            <div className="hb-modal-field">
+              <label htmlFor="add-channel">Channel</label>
+              <select
+                id="add-channel"
+                value={bookingChannel}
+                onChange={(e) =>
+                  setBookingChannel(e.target.value as 'Phone' | 'Walk-in' | 'Online')
+                }
+              >
+                <option value="Phone">Phone</option>
+                <option value="Walk-in">Walk-in</option>
+                <option value="Online">Online</option>
+              </select>
+            </div>
+            <div className="hb-modal-field">
+              <label htmlFor="add-clinic">Clinic</label>
+              <select
+                id="add-clinic"
+                value={clinicName}
+                onChange={(e) => setClinicName(e.target.value)}
+              >
+                {CLINICS.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
 
-          <button
-            type="submit"
-            className="mc2-btn-black"
-            style={{ width: '100%', justifyContent: 'center' }}
-          >
-            Add to Calendar
-          </button>
+          <div className="mc2-modal-footer">
+            <button type="button" className="cal-btn-outline" onClick={() => setAddOpen(false)}>
+              Cancel
+            </button>
+            <button type="submit" className="cal-btn-dark">
+              Create Appointment
+            </button>
+          </div>
         </form>
       </ModalDialog>
     </div>

@@ -5,14 +5,18 @@ import {
   Calendar,
   CalendarPlus,
   ChevronRight,
+  ClipboardCheck,
   Clock,
   FileText,
   HelpCircle,
+  Inbox,
   LayoutDashboard,
   LogOut,
+  Mail,
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
+  PhoneCall,
   Search,
   Settings,
   Shield,
@@ -35,8 +39,12 @@ export interface RoleNavItem {
 /* Streamlined, minimal navigation per persona */
 export const ROLE_NAV_ITEMS: Record<UserRole, RoleNavItem[]> = {
   reception: [
-    { id: 'schedule', label: 'Schedule Desk', icon: Calendar },
+    { id: 'schedule', label: 'Calendar & Booking', icon: Calendar },
     { id: 'appointments', label: 'Appointments', icon: Clock },
+    { id: 'requests', label: 'Pending Requests', icon: Inbox },
+    { id: 'contacted', label: 'People Contacted', icon: PhoneCall },
+    { id: 'emails', label: 'Emails Sent', icon: Mail },
+    { id: 'followups', label: 'Follow-Ups', icon: ClipboardCheck },
   ],
   clinician: [
     { id: 'schedule', label: 'My Schedule', icon: Calendar },
@@ -74,6 +82,7 @@ interface WorkspaceShellProps {
   onSearchChange?: (q: string) => void;
   searchPlaceholder?: string;
   pendingCount?: number;
+  glassTheme?: boolean;
   children: ReactNode;
 }
 
@@ -85,6 +94,7 @@ export function WorkspaceShell({
   onSearchChange,
   searchPlaceholder = 'Search schedule, patient, or clinician...',
   pendingCount = 0,
+  glassTheme = false,
   children,
 }: WorkspaceShellProps) {
   const { user, switchRolePreview, signOut } = useAuth();
@@ -105,7 +115,7 @@ export function WorkspaceShell({
   }
 
   return (
-    <div className={`mc2-app ${sidebarExpanded ? 'is-expanded' : ''}`}>
+    <div className={`mc2-app ${sidebarExpanded ? 'is-expanded' : ''} ${glassTheme ? 'is-glass' : ''}`}>
       <a href="#mc2-main" className="skip-link">
         Skip to main content
       </a>

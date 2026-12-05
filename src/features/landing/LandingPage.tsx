@@ -1,5 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react';
 import {
+  ArrowDownRight,
+  ArrowUpRight,
   Bell,
   Building2,
   Calendar,
@@ -12,14 +14,16 @@ import {
   Menu,
   Minus,
   Phone,
+  Play,
   Plus,
   Search,
   Settings,
   SquarePen,
-  Star,
+  User,
   X,
 } from 'lucide-react';
 import { MediTrackLogo } from '../../components/BrandLogo';
+import { BookingTransitionOverlay } from '../../components/BookingTransitionOverlay';
 import { useRouter } from '../../components/router';
 import { ScheduleCalendarSection } from '../clinic/ScheduleCalendarSection';
 
@@ -101,10 +105,19 @@ export function LandingPage() {
   // Collapsed pill ("Ask Naledi · Clinic Guide") is the default hero state
   const [assistantOpen, setAssistantOpen] = useState<boolean>(false);
   const [assistantFocused, setAssistantFocused] = useState<boolean>(false);
+  const [bookingLoading, setBookingLoading] = useState<boolean>(false);
   const [promptInput, setPromptInput] = useState<string>('');
   const [assistantReply, setAssistantReply] = useState<string | null>(null);
   const assistantInputRef = useRef<HTMLInputElement | null>(null);
   const heroRef = useRef<HTMLElement | null>(null);
+
+  function triggerBookingNav(target: string) {
+    setBookingLoading(true);
+    window.setTimeout(() => {
+      setBookingLoading(false);
+      navigate(target);
+    }, 1000);
+  }
 
   function scrollToSection(id: string) {
     const el = document.getElementById(id);
@@ -142,24 +155,28 @@ export function LandingPage() {
 
   return (
     <div className="ml-page">
+      <BookingTransitionOverlay
+        open={bookingLoading}
+        label="Opening MediTrack booking portal..."
+      />
       {/* ====================================================================
-          1. FULL-VIEWPORT LIQUID-GLASS HERO
+          1. ELECTRIC AZURE BLUE HERO (Haptici-Inspired Editorial Canvas)
          ==================================================================== */}
       <div className="ml-hero-outer">
         <section ref={heroRef} className="ml-hero" aria-label="MediTrack Hero">
-          <header className="ml-nav">
-            <nav className="ml-nav-left" aria-label="Primary navigation">
-              <button type="button" className="ml-nav-link" onClick={() => scrollToSection('schedule-desk')}>
-                Schedule Desk
-              </button>
-              <button type="button" className="ml-nav-link" onClick={() => scrollToSection('records')}>
-                Patient Portal
-              </button>
-              <button type="button" className="ml-nav-link" onClick={() => scrollToSection('faq')}>
-                How it works
-              </button>
-            </nav>
+          {/* Exact Delicate White Orbital Arc Curves matching Haptici reference */}
+          <svg
+            className="ml-hero-arcs"
+            viewBox="0 0 1440 810"
+            preserveAspectRatio="xMidYMid slice"
+            fill="none"
+            aria-hidden="true"
+          >
+            <circle cx="80" cy="-20" r="425" stroke="rgba(255,255,255,0.52)" strokeWidth="1" />
+            <circle cx="775" cy="705" r="565" stroke="rgba(255,255,255,0.44)" strokeWidth="1" />
+          </svg>
 
+          <header className="ml-nav">
             <a
               href="/"
               className="ml-brand-lockup"
@@ -168,91 +185,86 @@ export function LandingPage() {
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
             >
-              <MediTrackLogo variant="light" iconSize={25} fontSize="1.16rem" />
+              <MediTrackLogo variant="light" iconSize={26} fontSize="1.18rem" />
             </a>
 
-            <div className="ml-nav-right">
-              <button type="button" className="ml-nav-link" onClick={() => navigate('/reception')}>
-                Switch Clinics
+            <div className="ml-nav-right-group">
+              <nav className="ml-nav-links" aria-label="Primary navigation">
+                <button type="button" className="ml-nav-link" onClick={() => scrollToSection('schedule-desk')}>
+                  HOME ▾
+                </button>
+                <button type="button" className="ml-nav-link" onClick={() => scrollToSection('schedule-desk')}>
+                  DOCTORS
+                </button>
+                <button type="button" className="ml-nav-link" onClick={() => scrollToSection('records')}>
+                  CLINICS
+                </button>
+                <button type="button" className="ml-nav-link" onClick={() => navigate('/login')}>
+                  LOGIN
+                </button>
+              </nav>
+
+              <span className="ml-nav-divider" aria-hidden="true" />
+
+              <button
+                type="button"
+                className="ml-nav-icon-btn"
+                aria-label="Open Reception Schedule"
+                onClick={() => navigate('/reception')}
+              >
+                <Calendar size={17} />
               </button>
-              <button type="button" className="ml-nav-link" onClick={() => navigate('/login')}>
-                Login
-              </button>
-              <button type="button" className="ml-nav-cta" onClick={() => navigate('/register')}>
-                GET STARTED
+
+              <button type="button" className="ml-nav-cta" onClick={() => triggerBookingNav('/patient')}>
+                <span>Book an Appointment</span>
+                <span className="ml-nav-cta-dot" aria-hidden="true">
+                  <Play size={11} fill="currentColor" />
+                </span>
               </button>
             </div>
           </header>
 
-          <div className="ml-hero-stage">
-            <div className="ml-hero-left">
-              <div className="ml-hero-copy">
-                <h1 className="ml-hero-title">
-                  Waiting in queues?
-                  <br />
-                  Your clinic knows why.
-                </h1>
-                <p className="ml-hero-sub">
-                  Conflict-protected clinic scheduling, role-locked clinical notes,
-                  <br />
-                  and one-click SMS, call, and email reminders for every visit.
-                </p>
+          <div className="ml-hero-mid">
+            <button
+              type="button"
+              className="ml-hero-kicker"
+              onClick={() => scrollToSection('schedule-desk')}
+            >
+              <span>EMERGENCY CARE</span>
+              <ArrowDownRight size={15} />
+            </button>
 
-                <button
-                  type="button"
-                  className="ml-split-cta"
-                  onClick={() => navigate('/register')}
-                >
-                  <span className="ml-split-cta-meta">Free for patients</span>
-                  <span className="ml-split-cta-action">
-                    Book your visit
-                    <ChevronRight size={14} strokeWidth={2.2} />
-                  </span>
-                </button>
-              </div>
+            <p className="ml-hero-mid-copy">
+              Access Conflict-Free Clinic Healthcare From The Comfort Of Your Home. Our Platform
+              Connects You With Certified Clinic Specialists For Scheduled Consultations,
+              Role-Locked Records, And Automated Reminders.
+            </p>
+          </div>
 
-              <div className="ml-hero-proof">
-                <div className="ml-proof-avatars" aria-hidden="true">
-                  <div
-                    className="ml-proof-avatar"
-                    style={{
-                      backgroundImage: "url('/assets/avatars-grid.jpg')",
-                      backgroundPosition: '0% 0%',
-                    }}
-                  />
-                  <div
-                    className="ml-proof-avatar"
-                    style={{
-                      backgroundImage: "url('/assets/avatars-grid.jpg')",
-                      backgroundPosition: '100% 0%',
-                    }}
-                  />
-                  <div
-                    className="ml-proof-avatar"
-                    style={{
-                      backgroundImage: "url('/assets/avatars-grid.jpg')",
-                      backgroundPosition: '0% 100%',
-                    }}
-                  />
-                  <div
-                    className="ml-proof-avatar"
-                    style={{
-                      backgroundImage: "url('/assets/avatars-grid.jpg')",
-                      backgroundPosition: '100% 100%',
-                    }}
-                  />
-                </div>
-                <div className="ml-proof-text">
-                  Reviewed by 40+ clinic physicians &amp; care staff
-                </div>
-                <div className="ml-proof-rating">
-                  <Star size={11} className="ml-proof-star" />
-                  <span>4.9 from 2,300+ scheduled visits</span>
-                </div>
-              </div>
-            </div>
+          <div className="ml-hero-wordmark-row">
+            <h1 className="ml-hero-giant-word">MediTrack</h1>
+          </div>
 
-            {assistantOpen ? (
+          <button
+            type="button"
+            className="ml-hero-glass-pill"
+            onClick={() => triggerBookingNav('/patient')}
+          >
+            <span className="ml-hero-pill-avatars" aria-hidden="true">
+              <img src="/assets/login-doctor.jpg" alt="" className="ml-hero-pill-photo" />
+              <span className="ml-hero-pill-user">
+                <User size={17} />
+              </span>
+            </span>
+            <span className="ml-hero-pill-label">FIND SPECIALIST</span>
+            <span className="ml-hero-pill-arrow" aria-hidden="true">
+              <ArrowUpRight size={17} />
+            </span>
+          </button>
+
+          {/* Expandable Ask Naledi modal-drawer ONLY when triggered from FAQ */}
+          {assistantOpen && (
+            <div style={{ position: 'absolute', right: 32, bottom: 24, zIndex: 8 }}>
               <aside
                 className={`ml-assistant-shell${assistantFocused ? ' is-focused' : ''}`}
                 aria-label="Clinic Care Guide"
@@ -295,7 +307,7 @@ export function LandingPage() {
 
                   <div className="ml-assistant-lower">
                     <div className="ml-assistant-copy">
-                      <FourPointStar size={16} color="#e5a043" />
+                      <FourPointStar size={16} color="#3b86ff" />
                       <h2 className="ml-assistant-heading">
                         I can help you
                         <br />
@@ -351,17 +363,8 @@ export function LandingPage() {
                   </button>
                 </div>
               </aside>
-            ) : (
-              <button
-                type="button"
-                className="ml-assistant-reopen"
-                onClick={() => setAssistantOpen(true)}
-              >
-                <FourPointStar size={14} color="#f5b855" />
-                <span>Ask Naledi &middot; Clinic Guide</span>
-              </button>
-            )}
-          </div>
+            </div>
+          )}
         </section>
       </div>
 
@@ -473,7 +476,7 @@ export function LandingPage() {
                 </div>
 
                 <div className="ml-sys-canvas">
-                  <ScheduleCalendarSection role="reception" />
+                  <ScheduleCalendarSection role="reception" embedded />
                 </div>
               </div>
             </div>

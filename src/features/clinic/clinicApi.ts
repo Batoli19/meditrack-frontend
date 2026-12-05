@@ -8,10 +8,13 @@ export interface AppointmentRecord {
   doctorId: string;
   department: Department;
   roomCode: string;
+  clinicName?: string;
+  bookingChannel?: 'Online' | 'Phone' | 'Walk-in';
   date: string;
   timeSlot: TimeSlot;
   visitType: string;
-  reminderChannel: 'Email' | 'SMS';
+  reasonForRequest?: string;
+  reminderChannel: 'Email' | 'SMS' | 'Call';
   status: Extract<AppointmentStatus, 'Scheduled' | 'Pending'>;
 }
 
@@ -22,11 +25,44 @@ export interface CreateAppointmentRequest {
   doctorId: string;
   department: Department;
   roomCode: string;
+  clinicName?: string;
+  bookingChannel?: 'Online' | 'Phone' | 'Walk-in';
   date: string;
   timeSlot: TimeSlot;
   visitType: string;
+  reasonForRequest?: string;
   reminderChannel: 'Email' | 'SMS';
   requireApproval: boolean;
+}
+
+export interface CreateFollowUpPayload {
+  patientId: string;
+  appointmentId?: string;
+  followUpType: 'Review visit' | 'Test' | 'Phone call';
+  actionSummary: string;
+  dueDate: string;
+  assignedTo: string;
+  requiresAppointment: boolean;
+}
+
+export interface CreateClinicalRecordPayload {
+  patientId: string;
+  category: 'History' | 'Diagnosis' | 'Test Result';
+  content: string;
+}
+
+export interface CreateReminderPayload {
+  appointmentId: string;
+  channel: 'SMS' | 'Email' | 'Call';
+}
+
+export interface CreateStaffPayload {
+  fullName: string;
+  email: string;
+  role: 'Reception' | 'Clinician' | 'Manager' | 'Administrator';
+  clinicName: string;
+  department: string;
+  initialPassword?: string;
 }
 
 const apiBaseUrl =
@@ -60,6 +96,8 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return payload as T;
 }
 
+/* ---------- Live Appointments API (wired by Backend Lead) ---------- */
+
 export async function getAppointments(): Promise<AppointmentRecord[]> {
   const result = await request<{ appointments: AppointmentRecord[] }>('/appointments');
   return result.appointments;
@@ -73,4 +111,57 @@ export async function saveAppointment(
     body: JSON.stringify(input),
   });
   return result.appointment;
+}
+
+/* ---------- Ready-to-wire Backend Contracts (ERD aligned) ---------- */
+
+export async function updateAppointmentStatusApi(
+  id: string,
+  status: AppointmentStatus,
+  declineReason?: string,
+): Promise<void> {
+  await request(`/appointments/${encodeURIComponent(id)}/status`, {
+    method: 'PATCH',
+    body: JSON.stringify({ status, declineReason }),
+  });
+}
+
+export async function rescheduleAppointmentApi(
+  id: string,
+  doctorId: string,
+  date: string,
+  timeSlot: TimeSlot,
+): Promise<void> {
+  await request(`/appointments/${encodeURIComponent(id)}/reschedule`, {
+    method: 'PATCH',
+    body: JSON.stringify({ doctorId, date, timeSlot }),
+  });
+}
+
+export async function createFollowUpApi(payload: CreateFollowUpPayload): Promise<void> {
+  await request('/follow-ups', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function saveClinicalRecordApi(payload: CreateClinicalRecordPayload): Promise<void> {
+  await request('/clinical-records', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function dispatchReminderApi(payload: CreateReminderPayload): Promise<void> {
+  await request('/reminders', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function createStaffAccountApi(payload: CreateStaffPayload): Promise<void> {
+  await request('/admin/staff', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
 }

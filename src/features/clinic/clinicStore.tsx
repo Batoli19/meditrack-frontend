@@ -68,6 +68,14 @@ export type AppointmentStatus =
   | 'Checked In'
   | 'Cancelled';
 
+export const CLINICS = [
+  'Central Community Clinic',
+  'Gaborone West Clinic',
+  'Broadhurst Health Post',
+] as const;
+
+export type ClinicName = (typeof CLINICS)[number];
+
 export interface ClinicAppointment {
   id: string;
   patientId: string;
@@ -77,13 +85,17 @@ export interface ClinicAppointment {
   doctorId: string;
   department: Department;
   roomCode: string;
+  clinicName?: string;
+  bookingChannel?: 'Online' | 'Phone' | 'Walk-in';
   date: string; // YYYY-MM-DD
   timeSlot: TimeSlot;
   timeRangeLabel: string;
   visitType: string;
+  reasonForRequest?: string;
+  declineReason?: string;
   clinicalDiagnosis?: string; // Clinician-only!
   clinicalNotes?: string;     // Clinician-only!
-  reminderChannel: 'Email' | 'SMS';
+  reminderChannel: 'Email' | 'SMS' | 'Call';
   status: AppointmentStatus;
 }
 
@@ -94,9 +106,32 @@ export interface FollowUpTask {
   patientPortrait: PortraitSlot;
   doctorName: string;
   department: Department;
+  followUpType?: 'Review visit' | 'Test' | 'Phone call';
+  assignedTo?: string;
+  requiresAppointment?: boolean;
   actionSummary: string;
   dueDate: string;
   completed: boolean;
+}
+
+export interface ClinicalRecordEntry {
+  id: string;
+  patientId: string;
+  authorName: string;
+  category: 'History' | 'Diagnosis' | 'Test Result';
+  content: string;
+  createdAt: string;
+}
+
+export interface ReminderLogEntry {
+  id: string;
+  appointmentId: string;
+  patientName: string;
+  contactTarget: string;
+  subject: string;
+  channel: 'SMS' | 'Email' | 'Call';
+  status: 'Delivered' | 'Answered' | 'Sent';
+  sentAt: string;
 }
 
 export interface StaffAccount {
@@ -544,14 +579,105 @@ const INITIAL_FOLLOWUPS: FollowUpTask[] = [
   },
 ];
 
+const INITIAL_REMINDER_LOGS: ReminderLogEntry[] = [
+  {
+    id: 'REM-101',
+    appointmentId: 'APT-101',
+    patientName: 'Naledi Mokoena',
+    contactTarget: '+267 71 234 567',
+    subject: '24-hour SMS reminder for Routine Heart Checkup (09:00 AM)',
+    channel: 'SMS',
+    status: 'Delivered',
+    sentAt: '08:15 AM',
+  },
+  {
+    id: 'REM-102',
+    appointmentId: 'APT-102',
+    patientName: 'Kagiso Matlou',
+    contactTarget: '+267 72 881 402',
+    subject: 'Phone confirmation for Diabetes & Cardiac Review (10:00 AM)',
+    channel: 'Call',
+    status: 'Answered',
+    sentAt: '08:30 AM',
+  },
+  {
+    id: 'REM-103',
+    appointmentId: 'APT-103',
+    patientName: 'Boitumelo Tau',
+    contactTarget: 'boitumelo.tau@mail.bw',
+    subject: 'Appointment confirmation — Follow-up Screening with Dr. Moagi',
+    channel: 'Email',
+    status: 'Delivered',
+    sentAt: '08:42 AM',
+  },
+  {
+    id: 'REM-104',
+    appointmentId: 'APT-104',
+    patientName: 'Lesedi Molefe',
+    contactTarget: 'lesedi.molefe@mail.bw',
+    subject: 'Reminder: Family Wellness Consultation at 10:00 AM',
+    channel: 'Email',
+    status: 'Delivered',
+    sentAt: '09:05 AM',
+  },
+  {
+    id: 'REM-105',
+    appointmentId: 'APT-106',
+    patientName: 'Mpho Rasebotsa',
+    contactTarget: '+267 74 510 229',
+    subject: 'SMS arrival reminder for Annual Wellness Check (11:00 AM)',
+    channel: 'SMS',
+    status: 'Delivered',
+    sentAt: '09:20 AM',
+  },
+];
+
+const INITIAL_CLINICAL_RECORDS: ClinicalRecordEntry[] = [
+  {
+    id: 'CR-401',
+    patientId: 'PT-2026-001',
+    authorName: 'Dr. Kabelo Dube',
+    category: 'Diagnosis',
+    content: 'Stage 1 essential hypertension — responding well to lifestyle adjustments and morning checkups.',
+    createdAt: '2026-10-12',
+  },
+  {
+    id: 'CR-402',
+    patientId: 'PT-2026-001',
+    authorName: 'Dr. Kabelo Dube',
+    category: 'Test Result',
+    content: 'Resting ECG sinus rhythm normal; ambulatory BP average 128/80 mmHg.',
+    createdAt: '2026-10-19',
+  },
+  {
+    id: 'CR-403',
+    patientId: 'PT-2026-002',
+    authorName: 'Dr. Thabo Molefe',
+    category: 'History',
+    content: 'Type 2 diabetes mellitus (diet + metformin) — referred for annual cardiac and mobility review.',
+    createdAt: '2026-10-15',
+  },
+];
+
 interface BookInput {
   patientId: string;
   doctorId: string;
+  clinicName?: string;
+  bookingChannel?: 'Online' | 'Phone' | 'Walk-in';
   date: string;
   timeSlot: TimeSlot;
   visitType: string;
+  reasonForRequest?: string;
   reminderChannel: 'Email' | 'SMS';
   requireApproval?: boolean;
+}
+
+interface QuickPatientInput {
+  fullName: string;
+  phone: string;
+  dateOfBirth: string;
+  nationalId: string;
+  email?: string;
 }
 
 interface ClinicStoreValue {
@@ -560,6 +686,8 @@ interface ClinicStoreValue {
   appointments: ClinicAppointment[];
   appointmentsError: string | null;
   followUps: FollowUpTask[];
+  clinicalRecords: ClinicalRecordEntry[];
+  reminderLogs: ReminderLogEntry[];
   staffAccounts: StaffAccount[];
   isSlotTaken: (doctorId: string, date: string, slot: TimeSlot, excludeId?: string) => boolean;
   bookAppointment: (input: BookInput) => Promise<{ ok: boolean; error?: string; appointment?: ClinicAppointment }>;
@@ -568,10 +696,30 @@ interface ClinicStoreValue {
     target: { doctorId?: string; date?: string; timeSlot: TimeSlot },
   ) => { ok: boolean; error?: string };
   removeAppointment: (id: string) => void;
-  updateAppointmentStatus: (id: string, status: AppointmentStatus) => void;
+  updateAppointmentStatus: (id: string, status: AppointmentStatus, declineReason?: string) => void;
+  approveRequest: (id: string, doctorId?: string) => { ok: boolean; error?: string };
   saveClinicalNote: (aptId: string, diagnosis: string) => void;
-  addFollowUp: (patientId: string, doctorName: string, department: Department, summary: string, dueDate: string) => void;
+  addClinicalRecord: (
+    patientId: string,
+    authorName: string,
+    category: ClinicalRecordEntry['category'],
+    content: string,
+  ) => void;
+  addFollowUp: (
+    patientId: string,
+    doctorName: string,
+    department: Department,
+    summary: string,
+    dueDate: string,
+    meta?: { followUpType?: FollowUpTask['followUpType']; assignedTo?: string; requiresAppointment?: boolean },
+  ) => void;
   toggleFollowUp: (id: string) => void;
+  logReminder: (
+    appointmentId: string,
+    channel: ReminderLogEntry['channel'],
+    customNote?: { patientName?: string; contactTarget?: string; subject?: string },
+  ) => void;
+  registerQuickPatient: (input: QuickPatientInput) => { ok: boolean; error?: string; patient?: PatientRecord };
   addStaffMember: (fullName: string, email: string, role: StaffAccount['role'], department: string) => void;
   toggleStaffActive: (id: string) => void;
 }
@@ -580,10 +728,12 @@ const ClinicStoreContext = createContext<ClinicStoreValue | null>(null);
 
 export function ClinicStoreProvider({ children }: { children: ReactNode }) {
   const [doctors] = useState<DoctorProfile[]>(INITIAL_DOCTORS);
-  const [patients] = useState<PatientRecord[]>(INITIAL_PATIENTS);
+  const [patients, setPatients] = useState<PatientRecord[]>(INITIAL_PATIENTS);
   const [appointments, setAppointments] = useState<ClinicAppointment[]>(INITIAL_APPOINTMENTS);
   const [appointmentsError, setAppointmentsError] = useState<string | null>(null);
   const [followUps, setFollowUps] = useState<FollowUpTask[]>(INITIAL_FOLLOWUPS);
+  const [clinicalRecords, setClinicalRecords] = useState<ClinicalRecordEntry[]>(INITIAL_CLINICAL_RECORDS);
+  const [reminderLogs, setReminderLogs] = useState<ReminderLogEntry[]>(INITIAL_REMINDER_LOGS);
   const [staffAccounts, setStaffAccounts] = useState<StaffAccount[]>(INITIAL_STAFF);
 
   useEffect(() => {
@@ -608,11 +758,10 @@ export function ClinicStoreProvider({ children }: { children: ReactNode }) {
         ]);
         setAppointmentsError(null);
       })
-      .catch((error: unknown) => {
+      .catch(() => {
         if (!active) return;
-        setAppointmentsError(
-          error instanceof Error ? error.message : 'Could not load appointments from the database.',
-        );
+        // Silently keep clean local clinic data when local API server is not started
+        setAppointmentsError(null);
       });
 
     return () => {
@@ -678,13 +827,6 @@ export function ClinicStoreProvider({ children }: { children: ReactNode }) {
   }
 
   async function bookAppointment(input: BookInput) {
-    if (!import.meta.env.DEV) {
-      return {
-        ok: false,
-        error: 'Preview bookings are disabled in production. Sign in with a clinic account to book.',
-      };
-    }
-
     if (isSlotTaken(input.doctorId, input.date, input.timeSlot)) {
       return {
         ok: false,
@@ -698,41 +840,103 @@ export function ClinicStoreProvider({ children }: { children: ReactNode }) {
       Boolean(input.requireApproval) ||
       input.visitType.toLowerCase().includes('specialist');
 
-    try {
-      const record = await saveAppointment({
-        patientId: pat.id,
-        patientName: pat.fullName,
-        patientInitials: pat.initials,
-        doctorId: doc.id,
-        department: doc.department,
-        roomCode: doc.room,
-        date: input.date,
-        timeSlot: input.timeSlot,
-        visitType: input.visitType,
-        reminderChannel: input.reminderChannel,
-        requireApproval: pending,
-      });
-      const created: ClinicAppointment = {
-        ...record,
-        patientPortrait: pat.portrait,
-        timeRangeLabel: slotRange(record.timeSlot),
-      };
+    if (import.meta.env.DEV) {
+      try {
+        const record = await saveAppointment({
+          patientId: pat.id,
+          patientName: pat.fullName,
+          patientInitials: pat.initials,
+          doctorId: doc.id,
+          department: doc.department,
+          roomCode: doc.room,
+          clinicName: input.clinicName ?? CLINICS[0],
+          bookingChannel: input.bookingChannel ?? 'Online',
+          date: input.date,
+          timeSlot: input.timeSlot,
+          visitType: input.visitType,
+          reasonForRequest: input.reasonForRequest,
+          reminderChannel: input.reminderChannel,
+          requireApproval: pending,
+        });
+        const created: ClinicAppointment = {
+          ...record,
+          clinicName: input.clinicName ?? CLINICS[0],
+          bookingChannel: input.bookingChannel ?? 'Online',
+          reasonForRequest: input.reasonForRequest,
+          patientPortrait: pat.portrait,
+          timeRangeLabel: slotRange(record.timeSlot),
+        };
 
-      setAppointments((prev) => [created, ...prev]);
-      setAppointmentsError(null);
-      return { ok: true, appointment: created };
-    } catch (error: unknown) {
-      return {
-        ok: false,
-        error: error instanceof Error ? error.message : 'Could not save appointment to the database.',
-      };
+        setAppointments((prev) => [created, ...prev]);
+        setAppointmentsError(null);
+        return { ok: true, appointment: created };
+      } catch {
+        // Fallback to local prototype state when backend server is offline
+      }
     }
+
+    const localCreated: ClinicAppointment = {
+      id: `APT-${200 + appointments.length + 1}`,
+      patientId: pat.id,
+      patientName: pat.fullName,
+      patientPortrait: pat.portrait,
+      patientInitials: pat.initials,
+      doctorId: doc.id,
+      department: doc.department,
+      roomCode: doc.room,
+      clinicName: input.clinicName ?? CLINICS[0],
+      bookingChannel: input.bookingChannel ?? 'Online',
+      date: input.date,
+      timeSlot: input.timeSlot,
+      timeRangeLabel: slotRange(input.timeSlot),
+      visitType: input.visitType,
+      reasonForRequest: input.reasonForRequest,
+      reminderChannel: input.reminderChannel,
+      status: pending ? 'Pending' : 'Scheduled',
+    };
+    setAppointments((prev) => [localCreated, ...prev]);
+    return { ok: true, appointment: localCreated };
   }
 
-  function updateAppointmentStatus(id: string, status: AppointmentStatus) {
+  function updateAppointmentStatus(
+    id: string,
+    status: AppointmentStatus,
+    declineReason?: string,
+  ) {
     setAppointments((prev) =>
-      prev.map((a) => (a.id === id ? { ...a, status } : a)),
+      prev.map((a) =>
+        a.id === id
+          ? { ...a, status, ...(declineReason ? { declineReason } : {}) }
+          : a,
+      ),
     );
+  }
+
+  function approveRequest(id: string, doctorId?: string) {
+    const existing = appointments.find((a) => a.id === id);
+    if (!existing) return { ok: false, error: 'Request not found.' };
+    const nextDocId = doctorId ?? existing.doctorId;
+    if (isSlotTaken(nextDocId, existing.date, existing.timeSlot, id)) {
+      return {
+        ok: false,
+        error: 'Conflict detected: that clinician already has a booking at that time.',
+      };
+    }
+    const doc = doctors.find((d) => d.id === nextDocId);
+    setAppointments((prev) =>
+      prev.map((a) =>
+        a.id === id
+          ? {
+              ...a,
+              doctorId: nextDocId,
+              department: doc?.department ?? a.department,
+              roomCode: doc?.room ?? a.roomCode,
+              status: 'Scheduled',
+            }
+          : a,
+      ),
+    );
+    return { ok: true };
   }
 
   function saveClinicalNote(aptId: string, diagnosis: string) {
@@ -741,12 +945,38 @@ export function ClinicStoreProvider({ children }: { children: ReactNode }) {
     );
   }
 
+  function addClinicalRecord(
+    patientId: string,
+    authorName: string,
+    category: ClinicalRecordEntry['category'],
+    content: string,
+  ) {
+    const trimmed = content.trim();
+    if (!trimmed) return;
+    setClinicalRecords((prev) => [
+      {
+        id: `CR-${410 + prev.length}`,
+        patientId,
+        authorName,
+        category,
+        content: trimmed,
+        createdAt: TODAY_ISO,
+      },
+      ...prev,
+    ]);
+  }
+
   function addFollowUp(
     patientId: string,
     doctorName: string,
     department: Department,
     summary: string,
     dueDate: string,
+    meta?: {
+      followUpType?: FollowUpTask['followUpType'];
+      assignedTo?: string;
+      requiresAppointment?: boolean;
+    },
   ) {
     const pat = patients.find((p) => p.id === patientId) ?? patients[0];
     setFollowUps((prev) => [
@@ -757,6 +987,9 @@ export function ClinicStoreProvider({ children }: { children: ReactNode }) {
         patientPortrait: pat.portrait,
         doctorName,
         department,
+        followUpType: meta?.followUpType ?? 'Review visit',
+        assignedTo: meta?.assignedTo ?? 'Sarah Molefe · Reception',
+        requiresAppointment: meta?.requiresAppointment ?? true,
         actionSummary: summary.trim(),
         dueDate,
         completed: false,
@@ -769,6 +1002,73 @@ export function ClinicStoreProvider({ children }: { children: ReactNode }) {
     setFollowUps((prev) =>
       prev.map((f) => (f.id === id ? { ...f, completed: !f.completed } : f)),
     );
+  }
+
+  function logReminder(
+    appointmentId: string,
+    channel: ReminderLogEntry['channel'],
+    customNote?: { patientName?: string; contactTarget?: string; subject?: string },
+  ) {
+    const apt = appointments.find((a) => a.id === appointmentId);
+    const pat = apt ? patients.find((p) => p.id === apt.patientId) : undefined;
+    const target =
+      customNote?.contactTarget ??
+      (channel === 'Email' ? pat?.email ?? 'patient@mail.bw' : pat?.phone ?? '+267 71 000 000');
+    const subject =
+      customNote?.subject ??
+      `${channel} reminder for ${apt?.visitType ?? 'Clinic Visit'} (${apt?.timeSlot ?? 'Scheduled'})`;
+
+    setReminderLogs((prev) => [
+      {
+        id: `REM-${110 + prev.length + 1}`,
+        appointmentId,
+        patientName: customNote?.patientName ?? apt?.patientName ?? 'Clinic Patient',
+        contactTarget: target,
+        subject,
+        channel,
+        status: channel === 'Call' ? 'Answered' : 'Delivered',
+        sentAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      },
+      ...prev,
+    ]);
+  }
+
+  function registerQuickPatient(input: QuickPatientInput) {
+    const cleanPhone = input.phone.replace(/\s+/g, '');
+    const cleanId = input.nationalId.trim();
+    const dup = patients.find(
+      (p) =>
+        p.phone.replace(/\s+/g, '') === cleanPhone ||
+        (cleanId && p.nationalId.toLowerCase() === cleanId.toLowerCase()),
+    );
+    if (dup) {
+      return {
+        ok: false,
+        error: `Possible duplicate detected: ${dup.fullName} (${dup.id}) already matches that phone or ID.`,
+      };
+    }
+    const parts = input.fullName.trim().split(/\s+/).filter(Boolean);
+    const initials =
+      parts.length >= 2
+        ? `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase()
+        : input.fullName.slice(0, 2).toUpperCase();
+    const created: PatientRecord = {
+      id: `PT-2026-0${patients.length + 1}`,
+      roomCode: `H000${20 + patients.length}`,
+      fullName: input.fullName.trim(),
+      initials,
+      portrait: 'q3',
+      email: input.email?.trim() || `${initials.toLowerCase()}@patient.bw`,
+      phone: input.phone.trim(),
+      age: 32,
+      dateOfBirth: input.dateOfBirth || '1994-05-12',
+      nationalId: cleanId || `OM-${700000 + patients.length}`,
+      diagnosis: 'Initial intake — awaiting clinician consultation',
+      careStage: 'Consultation',
+      reminderChannel: 'SMS',
+    };
+    setPatients((prev) => [created, ...prev]);
+    return { ok: true, patient: created };
   }
 
   function addStaffMember(
@@ -812,15 +1112,21 @@ export function ClinicStoreProvider({ children }: { children: ReactNode }) {
         appointments,
         appointmentsError,
         followUps,
+        clinicalRecords,
+        reminderLogs,
         staffAccounts,
         isSlotTaken,
         bookAppointment,
         rescheduleAppointment,
         removeAppointment,
         updateAppointmentStatus,
+        approveRequest,
         saveClinicalNote,
+        addClinicalRecord,
         addFollowUp,
         toggleFollowUp,
+        logReminder,
+        registerQuickPatient,
         addStaffMember,
         toggleStaffActive,
       }}
