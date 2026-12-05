@@ -232,10 +232,10 @@ export function ScheduleCalendarSection({
     setToast({ type: 'info', text: `Removed ${apt.patientName} from schedule.` });
   }
 
-  function handleAddSubmit(e: FormEvent<HTMLFormElement>) {
+  async function handleAddSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setFormError(null);
-    const res = bookAppointment({
+    const res = await bookAppointment({
       patientId,
       doctorId,
       date: bookDate,

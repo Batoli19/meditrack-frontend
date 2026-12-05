@@ -29,7 +29,7 @@ import {
       Main priority: Full-width Notion-style drag-and-drop Schedule Desk
    ========================================================= */
 export function ReceptionWorkspace() {
-  const { doctors, appointments, updateAppointmentStatus, removeAppointment } = useClinicStore();
+  const { doctors, appointments, appointmentsError, updateAppointmentStatus, removeAppointment } = useClinicStore();
   const [view, setView] = useState('schedule');
   const [search, setSearch] = useState('');
 
@@ -55,6 +55,11 @@ export function ReceptionWorkspace() {
       searchPlaceholder="Search bookings, patients, or clinicians..."
       pendingCount={pendingCount}
     >
+      {appointmentsError && (
+        <div className="mc2-toast" role="alert">
+          <span>Database appointments could not be loaded: {appointmentsError}</span>
+        </div>
+      )}
       {view === 'schedule' && (
         <ScheduleCalendarSection
           role="reception"
@@ -155,7 +160,7 @@ export function ReceptionWorkspace() {
    ========================================================= */
 export function ClinicianWorkspace() {
   const { user } = useAuth();
-  const { patients, followUps, addFollowUp, toggleFollowUp } = useClinicStore();
+  const { patients, followUps, appointmentsError, addFollowUp, toggleFollowUp } = useClinicStore();
   const [view, setView] = useState('schedule');
   const [search, setSearch] = useState('');
   const [fuOpen, setFuOpen] = useState(false);
@@ -192,6 +197,11 @@ export function ClinicianWorkspace() {
       onSearchChange={setSearch}
       searchPlaceholder="Search assigned patients, cases, or diagnoses..."
     >
+      {appointmentsError && (
+        <div className="mc2-toast" role="alert">
+          <span>Database appointments could not be loaded: {appointmentsError}</span>
+        </div>
+      )}
       {view === 'schedule' && (
         <ScheduleCalendarSection
           role="clinician"
@@ -354,7 +364,7 @@ export function ClinicianWorkspace() {
    ========================================================= */
 export function PatientWorkspace() {
   const { user } = useAuth();
-  const { doctors, appointments, isSlotTaken, bookAppointment, removeAppointment } =
+  const { doctors, appointments, appointmentsError, isSlotTaken, bookAppointment, removeAppointment } =
     useClinicStore();
 
   const [view, setView] = useState('my-overview');
@@ -372,9 +382,9 @@ export function PatientWorkspace() {
   const myVisits = appointments.filter((a) => a.patientId === 'PT-2026-001');
   const nextVisit = myVisits.find((a) => a.status !== 'Cancelled');
 
-  function handlePatientBook(e: FormEvent<HTMLFormElement>) {
+  async function handlePatientBook(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const res = bookAppointment({
+    const res = await bookAppointment({
       patientId: 'PT-2026-001',
       doctorId,
       date,
@@ -397,6 +407,11 @@ export function PatientWorkspace() {
       onSelectView={setView}
       searchPlaceholder="Search your appointments..."
     >
+      {appointmentsError && (
+        <div className="mc2-toast" role="alert">
+          <span>Database appointments could not be loaded: {appointmentsError}</span>
+        </div>
+      )}
       {view === 'my-overview' && (
         <div className="mc2-stack mc2-narrow">
           <div className="mc2-page-bar">

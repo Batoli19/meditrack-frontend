@@ -1,5 +1,6 @@
-import { createContext, useContext, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import type { PortraitSlot } from '../../components/ClinicalAvatar';
+import { getAppointments, saveAppointment } from './clinicApi';
 
 export type Department =
   | 'Cardiology'
@@ -557,10 +558,11 @@ interface ClinicStoreValue {
   doctors: DoctorProfile[];
   patients: PatientRecord[];
   appointments: ClinicAppointment[];
+  appointmentsError: string | null;
   followUps: FollowUpTask[];
   staffAccounts: StaffAccount[];
   isSlotTaken: (doctorId: string, date: string, slot: TimeSlot, excludeId?: string) => boolean;
-  bookAppointment: (input: BookInput) => { ok: boolean; error?: string; appointment?: ClinicAppointment };
+  bookAppointment: (input: BookInput) => Promise<{ ok: boolean; error?: string; appointment?: ClinicAppointment }>;
   rescheduleAppointment: (
     id: string,
     target: { doctorId?: string; date?: string; timeSlot: TimeSlot },
@@ -580,8 +582,43 @@ export function ClinicStoreProvider({ children }: { children: ReactNode }) {
   const [doctors] = useState<DoctorProfile[]>(INITIAL_DOCTORS);
   const [patients] = useState<PatientRecord[]>(INITIAL_PATIENTS);
   const [appointments, setAppointments] = useState<ClinicAppointment[]>(INITIAL_APPOINTMENTS);
+  const [appointmentsError, setAppointmentsError] = useState<string | null>(null);
   const [followUps, setFollowUps] = useState<FollowUpTask[]>(INITIAL_FOLLOWUPS);
   const [staffAccounts, setStaffAccounts] = useState<StaffAccount[]>(INITIAL_STAFF);
+
+  useEffect(() => {
+    if (!import.meta.env.DEV) return;
+    let active = true;
+
+    getAppointments()
+      .then((records) => {
+        if (!active) return;
+        const loaded = records.map((record): ClinicAppointment => {
+          const patient = patients.find((item) => item.id === record.patientId);
+          return {
+            ...record,
+            patientPortrait: patient?.portrait ?? 'q1',
+            timeRangeLabel: slotRange(record.timeSlot),
+          };
+        });
+        const loadedIds = new Set(loaded.map((appointment) => appointment.id));
+        setAppointments((current) => [
+          ...loaded,
+          ...current.filter((appointment) => !loadedIds.has(appointment.id)),
+        ]);
+        setAppointmentsError(null);
+      })
+      .catch((error: unknown) => {
+        if (!active) return;
+        setAppointmentsError(
+          error instanceof Error ? error.message : 'Could not load appointments from the database.',
+        );
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [patients]);
 
   function isSlotTaken(
     doctorId: string,
@@ -640,7 +677,14 @@ export function ClinicStoreProvider({ children }: { children: ReactNode }) {
     setAppointments((prev) => prev.filter((a) => a.id !== id));
   }
 
-  function bookAppointment(input: BookInput) {
+  async function bookAppointment(input: BookInput) {
+    if (!import.meta.env.DEV) {
+      return {
+        ok: false,
+        error: 'Preview bookings are disabled in production. Sign in with a clinic account to book.',
+      };
+    }
+
     if (isSlotTaken(input.doctorId, input.date, input.timeSlot)) {
       return {
         ok: false,
@@ -654,25 +698,35 @@ export function ClinicStoreProvider({ children }: { children: ReactNode }) {
       Boolean(input.requireApproval) ||
       input.visitType.toLowerCase().includes('specialist');
 
-    const created: ClinicAppointment = {
-      id: `APT-${220 + appointments.length}`,
-      patientId: pat.id,
-      patientName: pat.fullName,
-      patientPortrait: pat.portrait,
-      patientInitials: pat.initials,
-      doctorId: doc.id,
-      department: doc.department,
-      roomCode: doc.room,
-      date: input.date,
-      timeSlot: input.timeSlot,
-      timeRangeLabel: slotRange(input.timeSlot),
-      visitType: input.visitType,
-      reminderChannel: input.reminderChannel,
-      status: pending ? 'Pending' : 'Scheduled',
-    };
+    try {
+      const record = await saveAppointment({
+        patientId: pat.id,
+        patientName: pat.fullName,
+        patientInitials: pat.initials,
+        doctorId: doc.id,
+        department: doc.department,
+        roomCode: doc.room,
+        date: input.date,
+        timeSlot: input.timeSlot,
+        visitType: input.visitType,
+        reminderChannel: input.reminderChannel,
+        requireApproval: pending,
+      });
+      const created: ClinicAppointment = {
+        ...record,
+        patientPortrait: pat.portrait,
+        timeRangeLabel: slotRange(record.timeSlot),
+      };
 
-    setAppointments((prev) => [created, ...prev]);
-    return { ok: true, appointment: created };
+      setAppointments((prev) => [created, ...prev]);
+      setAppointmentsError(null);
+      return { ok: true, appointment: created };
+    } catch (error: unknown) {
+      return {
+        ok: false,
+        error: error instanceof Error ? error.message : 'Could not save appointment to the database.',
+      };
+    }
   }
 
   function updateAppointmentStatus(id: string, status: AppointmentStatus) {
@@ -756,6 +810,7 @@ export function ClinicStoreProvider({ children }: { children: ReactNode }) {
         doctors,
         patients,
         appointments,
+        appointmentsError,
         followUps,
         staffAccounts,
         isSlotTaken,
