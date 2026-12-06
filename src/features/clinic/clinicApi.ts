@@ -1,4 +1,4 @@
-import type { AppointmentStatus, Department, TimeSlot } from './clinicStore';
+import type { AppointmentStatus, Department, DoctorProfile, TimeSlot } from './clinicStore';
 
 export interface AppointmentRecord {
   id: string;
@@ -14,6 +14,7 @@ export interface AppointmentRecord {
   timeSlot: TimeSlot;
   visitType: string;
   reasonForRequest?: string;
+  linkedFollowUpId?: string;
   reminderChannel: 'Email' | 'SMS' | 'Call';
   status: Extract<AppointmentStatus, 'Scheduled' | 'Pending'>;
 }
@@ -31,8 +32,14 @@ export interface CreateAppointmentRequest {
   timeSlot: TimeSlot;
   visitType: string;
   reasonForRequest?: string;
+  linkedFollowUpId?: string;
   reminderChannel: 'Email' | 'SMS';
   requireApproval: boolean;
+}
+
+export interface CancelAppointmentPayload {
+  reason: string;
+  isLateCancellation: boolean;
 }
 
 export interface CreateFollowUpPayload {
@@ -54,15 +61,24 @@ export interface CreateClinicalRecordPayload {
 export interface CreateReminderPayload {
   appointmentId: string;
   channel: 'SMS' | 'Email' | 'Call';
+  subject?: string;
 }
 
 export interface CreateStaffPayload {
   fullName: string;
   email: string;
-  role: 'Reception' | 'Clinician' | 'Manager' | 'Administrator';
-  clinicName: string;
-  department: string;
-  initialPassword?: string;
+  role: 'receptionist' | 'clinician' | 'manager' | 'admin';
+  password: string;
+}
+
+export interface UpdateRosterPayload {
+  dutyStatus: DoctorProfile['dutyStatus'];
+}
+
+export interface UpdatePatientProfilePayload {
+  phone: string;
+  email: string;
+  reminderChannel: 'SMS' | 'Email';
 }
 
 const apiBaseUrl =
@@ -79,7 +95,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       },
     });
   } catch {
-    throw new Error('Could not reach the booking API. Check that the backend is running.');
+    throw new Error('Could not reach the clinic API.');
   }
 
   const payload: unknown = await response.json().catch(() => null);
@@ -90,14 +106,13 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       'error' in payload &&
       typeof payload.error === 'string'
         ? payload.error
-        : 'The booking API returned an unexpected response.';
+        : 'Unexpected API response.';
     throw new Error(error);
   }
   return payload as T;
 }
 
-/* ---------- Live Appointments API (wired by Backend Lead) ---------- */
-
+/* ---------- Live Appointments API ---------- */
 export async function getAppointments(): Promise<AppointmentRecord[]> {
   const result = await request<{ appointments: AppointmentRecord[] }>('/appointments');
   return result.appointments;
@@ -113,7 +128,15 @@ export async function saveAppointment(
   return result.appointment;
 }
 
-/* ---------- Ready-to-wire Backend Contracts (ERD aligned) ---------- */
+export async function cancelAppointmentApi(
+  id: string,
+  payload: CancelAppointmentPayload,
+): Promise<void> {
+  await request(`/appointments/${encodeURIComponent(id)}/cancel`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+}
 
 export async function updateAppointmentStatusApi(
   id: string,
@@ -138,6 +161,18 @@ export async function rescheduleAppointmentApi(
   });
 }
 
+/* ---------- Schedules Module (src/modules/schedules) ---------- */
+export async function updateDoctorRosterApi(
+  doctorId: string,
+  payload: UpdateRosterPayload,
+): Promise<void> {
+  await request(`/schedules/clinicians/${encodeURIComponent(doctorId)}/availability`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+}
+
+/* ---------- Follow-Ups Module (src/modules/follow-ups) ---------- */
 export async function createFollowUpApi(payload: CreateFollowUpPayload): Promise<void> {
   await request('/follow-ups', {
     method: 'POST',
@@ -145,6 +180,7 @@ export async function createFollowUpApi(payload: CreateFollowUpPayload): Promise
   });
 }
 
+/* ---------- Clinical Records & Reminders ---------- */
 export async function saveClinicalRecordApi(payload: CreateClinicalRecordPayload): Promise<void> {
   await request('/clinical-records', {
     method: 'POST',
@@ -159,9 +195,44 @@ export async function dispatchReminderApi(payload: CreateReminderPayload): Promi
   });
 }
 
+/* ---------- Users / Patients Module (src/modules/users) ---------- */
+export async function updatePatientProfileApi(
+  payload: UpdatePatientProfilePayload,
+): Promise<void> {
+  await request('/patients/me', {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+}
+
+/* ---------- Reports Module (src/modules/reports) ---------- */
+export async function getManagerReportApi(params: {
+  scope: string;
+  doctorId?: string;
+  range: string;
+}): Promise<unknown> {
+  const qs = new URLSearchParams({
+    scope: params.scope,
+    range: params.range,
+    ...(params.doctorId ? { doctorId: params.doctorId } : {}),
+  });
+  return request(`/reports/activity?${qs.toString()}`);
+}
+
+/* ---------- Admin Staff Provisioning (live in auth.routes.ts) ---------- */
+export async function getStaffAccountsApi(): Promise<unknown> {
+  return request('/admin/staff');
+}
+
 export async function createStaffAccountApi(payload: CreateStaffPayload): Promise<void> {
   await request('/admin/staff', {
     method: 'POST',
     body: JSON.stringify(payload),
+  });
+}
+
+export async function deactivateStaffAccountApi(staffId: string): Promise<void> {
+  await request(`/admin/staff/${encodeURIComponent(staffId)}/deactivate`, {
+    method: 'POST',
   });
 }

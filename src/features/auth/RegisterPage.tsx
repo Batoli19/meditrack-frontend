@@ -1,8 +1,9 @@
 import { useRef, useState, type FormEvent } from 'react';
+import { ArrowLeft } from 'lucide-react';
 import { CapsuleLogoMark } from '../../components/BrandLogo';
 import { Icon } from '../../components/Icons';
 import { ModalDialog } from '../../components/ModalDialog';
-import { Link } from '../../components/router';
+import { Link, useRouter } from '../../components/router';
 import { AuthShowcase } from './AuthShowcase';
 import { useAuth } from './AuthContext';
 
@@ -17,6 +18,7 @@ interface RegisterErrors {
 
 export function RegisterPage() {
   const { registerPreview } = useAuth();
+  const { goBack } = useRouter();
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -68,7 +70,13 @@ export function RegisterPage() {
 
         <main id="main-content" className="auth2-form-side" aria-labelledby="signup-heading">
           <div className="auth2-form-box auth2-form-box--wide">
-            <CapsuleLogoMark variant="dark" />
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+              <CapsuleLogoMark variant="dark" />
+              <button type="button" className="mc2-back-btn" onClick={() => goBack('/')}>
+                <ArrowLeft size={15} strokeWidth={2} />
+                <span>Back</span>
+              </button>
+            </div>
 
             <h1 id="signup-heading" className="auth2-title">
               Sign Up

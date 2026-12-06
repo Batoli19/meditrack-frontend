@@ -26,6 +26,8 @@ export const CLINIC_TIME_SLOTS = [
   '10:30 AM',
   '11:00 AM',
   '11:30 AM',
+  '12:00 PM',
+  '01:00 PM',
   '02:00 PM',
   '02:30 PM',
   '03:00 PM',
@@ -42,7 +44,7 @@ export interface DoctorProfile {
   department: Department;
   specialty: string;
   room: string;
-  dutyStatus: 'On Duty' | 'In Consultation' | 'Available';
+  dutyStatus: 'On Duty' | 'In Consultation' | 'Available' | 'On Leave' | 'Afternoon Only';
 }
 
 export interface PatientRecord {
@@ -93,6 +95,9 @@ export interface ClinicAppointment {
   visitType: string;
   reasonForRequest?: string;
   declineReason?: string;
+  cancellationReason?: string;
+  isLateCancellation?: boolean;
+  linkedFollowUpId?: string;
   clinicalDiagnosis?: string; // Clinician-only!
   clinicalNotes?: string;     // Clinician-only!
   reminderChannel: 'Email' | 'SMS' | 'Call';
@@ -160,7 +165,7 @@ export const INITIAL_DOCTORS: DoctorProfile[] = [
     id: 'doc-dube',
     name: 'Dr. Kabelo Dube',
     initials: 'KD',
-    portrait: 'q1',
+    portrait: '/assets/people/doc-dube.jpg',
     department: 'Cardiology',
     specialty: 'Cardiologist',
     room: 'H00104',
@@ -170,7 +175,7 @@ export const INITIAL_DOCTORS: DoctorProfile[] = [
     id: 'doc-moagi',
     name: 'Dr. Lerato Moagi',
     initials: 'LM',
-    portrait: 'q2',
+    portrait: '/assets/people/doc-moagi.jpg',
     department: 'Pediatrics',
     specialty: 'Pediatrician',
     room: 'H00108',
@@ -180,7 +185,7 @@ export const INITIAL_DOCTORS: DoctorProfile[] = [
     id: 'doc-molefe',
     name: 'Dr. Thabo Molefe',
     initials: 'TM',
-    portrait: 'q4',
+    portrait: '/assets/people/doc-molefe.jpg',
     department: 'Orthopedics',
     specialty: 'Orthopedic Surgeon',
     room: 'H00202',
@@ -190,7 +195,7 @@ export const INITIAL_DOCTORS: DoctorProfile[] = [
     id: 'doc-ndlovu',
     name: 'Dr. Amara Ndlovu',
     initials: 'AN',
-    portrait: 'hero',
+    portrait: '/assets/people/doc-ndlovu.jpg',
     department: 'General Care',
     specialty: 'Family Physician',
     room: 'H00101',
@@ -204,7 +209,7 @@ export const INITIAL_PATIENTS: PatientRecord[] = [
     roomCode: 'H00104',
     fullName: 'Naledi Mokoena',
     initials: 'NM',
-    portrait: 'q3',
+    portrait: '/assets/people/pat-naledi.jpg',
     email: 'naledi.mokoena@mediclinic.bw',
     phone: '+267 7123 4567',
     age: 34,
@@ -219,7 +224,7 @@ export const INITIAL_PATIENTS: PatientRecord[] = [
     roomCode: 'H00108',
     fullName: 'Kagiso Matlou',
     initials: 'KM',
-    portrait: 'q4',
+    portrait: '/assets/people/pat-kagiso.jpg',
     email: 'kagiso.matlou@thuto.bw',
     phone: '+267 7319 4022',
     age: 41,
@@ -234,7 +239,7 @@ export const INITIAL_PATIENTS: PatientRecord[] = [
     roomCode: 'H00202',
     fullName: 'Boitumelo Tau',
     initials: 'BT',
-    portrait: 'q2',
+    portrait: '/assets/people/pat-boitumelo.jpg',
     email: 'boitumelo.tau@mail.bw',
     phone: '+267 7488 1290',
     age: 28,
@@ -249,7 +254,7 @@ export const INITIAL_PATIENTS: PatientRecord[] = [
     roomCode: 'H00101',
     fullName: 'Thato Kgosi',
     initials: 'TK',
-    portrait: 'q1',
+    portrait: '/assets/people/pat-thato.jpg',
     email: 'thato.kgosi@mail.bw',
     phone: '+267 7511 3348',
     age: 46,
@@ -264,7 +269,7 @@ export const INITIAL_PATIENTS: PatientRecord[] = [
     roomCode: 'H00105',
     fullName: 'Lesedi Molefe',
     initials: 'LM',
-    portrait: 'q3',
+    portrait: '/assets/people/pat-lesedi.jpg',
     email: 'lesedi.molefe@mail.bw',
     phone: '+267 7620 9941',
     age: 31,
@@ -279,7 +284,7 @@ export const INITIAL_PATIENTS: PatientRecord[] = [
     roomCode: 'H00206',
     fullName: 'Mpho Rasebotsa',
     initials: 'MR',
-    portrait: 'q4',
+    portrait: '/assets/people/pat-mpho.jpg',
     email: 'mpho.rasebotsa@mail.bw',
     phone: '+267 7244 8810',
     age: 52,
@@ -296,7 +301,7 @@ const INITIAL_STAFF: StaffAccount[] = [
     id: 'STF-101',
     fullName: 'Dr. Kabelo Dube',
     initials: 'KD',
-    portrait: 'q1',
+    portrait: '/assets/people/doc-dube.jpg',
     email: 'dr.dube@mediclinic.bw',
     role: 'Clinician',
     department: 'Cardiology',
@@ -306,7 +311,7 @@ const INITIAL_STAFF: StaffAccount[] = [
     id: 'STF-102',
     fullName: 'Sarah Molefe',
     initials: 'SM',
-    portrait: 'q3',
+    portrait: '/assets/people/staff-sarah.jpg',
     email: 'sarah.molefe@mediclinic.bw',
     role: 'Reception',
     department: 'Front Desk',
@@ -316,7 +321,7 @@ const INITIAL_STAFF: StaffAccount[] = [
     id: 'STF-103',
     fullName: 'Dr. Lerato Moagi',
     initials: 'LM',
-    portrait: 'q2',
+    portrait: '/assets/people/doc-moagi.jpg',
     email: 'dr.moagi@mediclinic.bw',
     role: 'Clinician',
     department: 'Pediatrics',
@@ -326,7 +331,7 @@ const INITIAL_STAFF: StaffAccount[] = [
     id: 'STF-104',
     fullName: 'Neo Phiri',
     initials: 'NP',
-    portrait: 'q4',
+    portrait: '/assets/people/staff-neo.jpg',
     email: 'neo.phiri@mediclinic.bw',
     role: 'Manager',
     department: 'Clinic Operations',
@@ -336,7 +341,7 @@ const INITIAL_STAFF: StaffAccount[] = [
     id: 'STF-105',
     fullName: 'Emily Mokoena',
     initials: 'EM',
-    portrait: 'hero',
+    portrait: '/assets/people/pat-lesedi.jpg',
     email: 'admin@mediclinic.bw',
     role: 'Administrator',
     department: 'IT & Access Security',
@@ -352,6 +357,8 @@ function slotRange(slot: TimeSlot): string {
     '10:30 AM': '10:30 AM - 11:00 AM',
     '11:00 AM': '11:00 AM - 11:30 AM',
     '11:30 AM': '11:30 AM - 12:00 PM',
+    '12:00 PM': '12:00 PM - 12:30 PM',
+    '01:00 PM': '01:00 PM - 01:30 PM',
     '02:00 PM': '02:00 PM - 02:30 PM',
     '02:30 PM': '02:30 PM - 03:00 PM',
     '03:00 PM': '03:00 PM - 03:30 PM',
@@ -365,7 +372,7 @@ const INITIAL_APPOINTMENTS: ClinicAppointment[] = [
     id: 'APT-201',
     patientId: 'PT-2026-003',
     patientName: 'Boitumelo Tau',
-    patientPortrait: 'q2',
+    patientPortrait: '/assets/people/pat-boitumelo.jpg',
     patientInitials: 'BT',
     doctorId: 'doc-ndlovu',
     department: 'General Care',
@@ -382,7 +389,7 @@ const INITIAL_APPOINTMENTS: ClinicAppointment[] = [
     id: 'APT-202',
     patientId: 'PT-2026-002',
     patientName: 'Kagiso Matlou',
-    patientPortrait: 'q4',
+    patientPortrait: '/assets/people/pat-kagiso.jpg',
     patientInitials: 'KM',
     doctorId: 'doc-dube',
     department: 'Cardiology',
@@ -399,7 +406,7 @@ const INITIAL_APPOINTMENTS: ClinicAppointment[] = [
     id: 'APT-203',
     patientId: 'PT-2026-004',
     patientName: 'Thato Kgosi',
-    patientPortrait: 'q1',
+    patientPortrait: '/assets/people/pat-thato.jpg',
     patientInitials: 'TK',
     doctorId: 'doc-molefe',
     department: 'Orthopedics',
@@ -415,7 +422,7 @@ const INITIAL_APPOINTMENTS: ClinicAppointment[] = [
     id: 'APT-204',
     patientId: 'PT-2026-006',
     patientName: 'Mpho Rasebotsa',
-    patientPortrait: 'q4',
+    patientPortrait: '/assets/people/pat-mpho.jpg',
     patientInitials: 'MR',
     doctorId: 'doc-molefe',
     department: 'Orthopedics',
@@ -432,7 +439,7 @@ const INITIAL_APPOINTMENTS: ClinicAppointment[] = [
     id: 'APT-205',
     patientId: 'PT-2026-001',
     patientName: 'Naledi Mokoena',
-    patientPortrait: 'q3',
+    patientPortrait: '/assets/people/pat-naledi.jpg',
     patientInitials: 'NM',
     doctorId: 'doc-dube',
     department: 'Cardiology',
@@ -449,7 +456,7 @@ const INITIAL_APPOINTMENTS: ClinicAppointment[] = [
     id: 'APT-206',
     patientId: 'PT-2026-005',
     patientName: 'Lesedi Molefe',
-    patientPortrait: 'q3',
+    patientPortrait: '/assets/people/pat-lesedi.jpg',
     patientInitials: 'LM',
     doctorId: 'doc-moagi',
     department: 'Pediatrics',
@@ -465,7 +472,7 @@ const INITIAL_APPOINTMENTS: ClinicAppointment[] = [
     id: 'APT-207',
     patientId: 'PT-2026-002',
     patientName: 'Kagiso Matlou',
-    patientPortrait: 'q4',
+    patientPortrait: '/assets/people/pat-kagiso.jpg',
     patientInitials: 'KM',
     doctorId: 'doc-molefe',
     department: 'Orthopedics',
@@ -481,7 +488,7 @@ const INITIAL_APPOINTMENTS: ClinicAppointment[] = [
     id: 'APT-208',
     patientId: 'PT-2026-001',
     patientName: 'Naledi Mokoena',
-    patientPortrait: 'q3',
+    patientPortrait: '/assets/people/pat-naledi.jpg',
     patientInitials: 'NM',
     doctorId: 'doc-ndlovu',
     department: 'General Care',
@@ -497,7 +504,7 @@ const INITIAL_APPOINTMENTS: ClinicAppointment[] = [
     id: 'APT-209',
     patientId: 'PT-2026-004',
     patientName: 'Thato Kgosi',
-    patientPortrait: 'q1',
+    patientPortrait: '/assets/people/pat-thato.jpg',
     patientInitials: 'TK',
     doctorId: 'doc-dube',
     department: 'Cardiology',
@@ -513,7 +520,7 @@ const INITIAL_APPOINTMENTS: ClinicAppointment[] = [
     id: 'APT-210',
     patientId: 'PT-2026-006',
     patientName: 'Mpho Rasebotsa',
-    patientPortrait: 'q4',
+    patientPortrait: '/assets/people/pat-mpho.jpg',
     patientInitials: 'MR',
     doctorId: 'doc-ndlovu',
     department: 'General Care',
@@ -529,7 +536,7 @@ const INITIAL_APPOINTMENTS: ClinicAppointment[] = [
     id: 'APT-211',
     patientId: 'PT-2026-003',
     patientName: 'Boitumelo Tau',
-    patientPortrait: 'q2',
+    patientPortrait: '/assets/people/pat-boitumelo.jpg',
     patientInitials: 'BT',
     doctorId: 'doc-moagi',
     department: 'Pediatrics',
@@ -548,7 +555,7 @@ const INITIAL_FOLLOWUPS: FollowUpTask[] = [
     id: 'FU-201',
     patientId: 'PT-2026-001',
     patientName: 'Naledi Mokoena',
-    patientPortrait: 'q3',
+    patientPortrait: '/assets/people/pat-naledi.jpg',
     doctorName: 'Dr. Kabelo Dube',
     department: 'Cardiology',
     actionSummary: 'Schedule 2-week ambulatory blood pressure review',
@@ -559,7 +566,7 @@ const INITIAL_FOLLOWUPS: FollowUpTask[] = [
     id: 'FU-202',
     patientId: 'PT-2026-002',
     patientName: 'Kagiso Matlou',
-    patientPortrait: 'q4',
+    patientPortrait: '/assets/people/pat-kagiso.jpg',
     doctorName: 'Dr. Thabo Molefe',
     department: 'Orthopedics',
     actionSummary: 'Confirm specialist referral slot with patient by phone',
@@ -570,7 +577,7 @@ const INITIAL_FOLLOWUPS: FollowUpTask[] = [
     id: 'FU-203',
     patientId: 'PT-2026-006',
     patientName: 'Mpho Rasebotsa',
-    patientPortrait: 'q4',
+    patientPortrait: '/assets/people/pat-mpho.jpg',
     doctorName: 'Dr. Amara Ndlovu',
     department: 'General Care',
     actionSummary: 'Send email reminder ahead of physiotherapy review',
@@ -668,6 +675,7 @@ interface BookInput {
   timeSlot: TimeSlot;
   visitType: string;
   reasonForRequest?: string;
+  linkedFollowUpId?: string;
   reminderChannel: 'Email' | 'SMS';
   requireApproval?: boolean;
 }
@@ -697,7 +705,13 @@ interface ClinicStoreValue {
   ) => { ok: boolean; error?: string };
   removeAppointment: (id: string) => void;
   updateAppointmentStatus: (id: string, status: AppointmentStatus, declineReason?: string) => void;
+  cancelAppointment: (id: string, reason: string, isLate: boolean) => void;
   approveRequest: (id: string, doctorId?: string) => { ok: boolean; error?: string };
+  updateDoctorDutyStatus: (doctorId: string, dutyStatus: DoctorProfile['dutyStatus']) => void;
+  updatePatientProfile: (
+    patientId: string,
+    patch: Partial<Pick<PatientRecord, 'phone' | 'email' | 'reminderChannel'>>,
+  ) => void;
   saveClinicalNote: (aptId: string, diagnosis: string) => void;
   addClinicalRecord: (
     patientId: string,
@@ -727,7 +741,7 @@ interface ClinicStoreValue {
 const ClinicStoreContext = createContext<ClinicStoreValue | null>(null);
 
 export function ClinicStoreProvider({ children }: { children: ReactNode }) {
-  const [doctors] = useState<DoctorProfile[]>(INITIAL_DOCTORS);
+  const [doctors, setDoctors] = useState<DoctorProfile[]>(INITIAL_DOCTORS);
   const [patients, setPatients] = useState<PatientRecord[]>(INITIAL_PATIENTS);
   const [appointments, setAppointments] = useState<ClinicAppointment[]>(INITIAL_APPOINTMENTS);
   const [appointmentsError, setAppointmentsError] = useState<string | null>(null);
@@ -891,11 +905,50 @@ export function ClinicStoreProvider({ children }: { children: ReactNode }) {
       timeRangeLabel: slotRange(input.timeSlot),
       visitType: input.visitType,
       reasonForRequest: input.reasonForRequest,
+      linkedFollowUpId: input.linkedFollowUpId,
       reminderChannel: input.reminderChannel,
       status: pending ? 'Pending' : 'Scheduled',
     };
     setAppointments((prev) => [localCreated, ...prev]);
+    if (input.linkedFollowUpId) {
+      setFollowUps((prev) =>
+        prev.map((f) => (f.id === input.linkedFollowUpId ? { ...f, completed: true } : f)),
+      );
+    }
     return { ok: true, appointment: localCreated };
+  }
+
+  function cancelAppointment(id: string, reason: string, isLate: boolean) {
+    setAppointments((prev) =>
+      prev.map((a) =>
+        a.id === id
+          ? {
+              ...a,
+              status: 'Cancelled',
+              cancellationReason: reason,
+              isLateCancellation: isLate,
+            }
+          : a,
+      ),
+    );
+  }
+
+  function updateDoctorDutyStatus(
+    doctorId: string,
+    dutyStatus: DoctorProfile['dutyStatus'],
+  ) {
+    setDoctors((prev) =>
+      prev.map((d) => (d.id === doctorId ? { ...d, dutyStatus } : d)),
+    );
+  }
+
+  function updatePatientProfile(
+    patientId: string,
+    patch: Partial<Pick<PatientRecord, 'phone' | 'email' | 'reminderChannel'>>,
+  ) {
+    setPatients((prev) =>
+      prev.map((p) => (p.id === patientId ? { ...p, ...patch } : p)),
+    );
   }
 
   function updateAppointmentStatus(
@@ -1120,7 +1173,10 @@ export function ClinicStoreProvider({ children }: { children: ReactNode }) {
         rescheduleAppointment,
         removeAppointment,
         updateAppointmentStatus,
+        cancelAppointment,
         approveRequest,
+        updateDoctorDutyStatus,
+        updatePatientProfile,
         saveClinicalNote,
         addClinicalRecord,
         addFollowUp,

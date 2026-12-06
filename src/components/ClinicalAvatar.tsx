@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-export type PortraitSlot = 'q1' | 'q2' | 'q3' | 'q4' | 'hero';
+export type PortraitSlot = string;
 
 interface ClinicalAvatarProps {
   initials: string;
@@ -23,12 +23,19 @@ const TONE_MAP: Record<
   amber: { bg: '#fff7ed', border: '#fed7aa', fg: '#c2410c' },
 };
 
-const QUADRANT_POS: Record<Exclude<PortraitSlot, 'hero'>, string> = {
-  q1: '0% 0%',
-  q2: '100% 0%',
-  q3: '0% 100%',
-  q4: '100% 100%',
+const LEGACY_SLOT_MAP: Record<string, string> = {
+  q1: '/assets/people/doc-dube.jpg',
+  q2: '/assets/people/doc-moagi.jpg',
+  q3: '/assets/people/pat-naledi.jpg',
+  q4: '/assets/people/doc-molefe.jpg',
+  hero: '/assets/people/doc-ndlovu.jpg',
 };
+
+export function resolvePortraitSrc(portrait?: string): string | null {
+  if (!portrait) return null;
+  if (portrait.startsWith('/') || portrait.startsWith('http')) return portrait;
+  return LEGACY_SLOT_MAP[portrait] ?? null;
+}
 
 export function ClinicalAvatar({
   initials,
@@ -41,9 +48,7 @@ export function ClinicalAvatar({
   const [imgFailed, setImgFailed] = useState(false);
   const palette = TONE_MAP[tone];
   const fontSize = Math.max(10, Math.round(size * 0.35));
-
-  const showSprite = portrait && portrait !== 'hero' && !imgFailed;
-  const showHero = portrait === 'hero' && !imgFailed;
+  const photoSrc = !imgFailed ? resolvePortraitSrc(portrait) : null;
 
   return (
     <span
@@ -59,21 +64,13 @@ export function ClinicalAvatar({
       title={name}
       aria-hidden="true"
     >
-      {showHero ? (
+      {photoSrc ? (
         <img
-          src="/assets/login-doctor.jpg"
+          src={photoSrc}
           alt=""
           className="clin-avatar__photo"
           style={{ objectPosition: 'center 15%' }}
           onError={() => setImgFailed(true)}
-        />
-      ) : showSprite ? (
-        <span
-          className="clin-avatar__sprite"
-          style={{
-            backgroundImage: 'url(/assets/avatars-grid.jpg)',
-            backgroundPosition: QUADRANT_POS[portrait],
-          }}
         />
       ) : (
         <span>{initials}</span>

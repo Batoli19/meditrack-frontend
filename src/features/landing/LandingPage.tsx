@@ -709,6 +709,225 @@ export function LandingPage() {
       </section>
 
       {/* ====================================================================
+          4.5. DUAL-PHONE DOCTOR SHOWCASE BAND (Mednexa-Inspired, Azure Palette)
+         ==================================================================== */}
+      <section className="ml-dualphone-band" aria-label="MediTrack Mobile Experience">
+        <div className="ml-dualphone-stage">
+          {/* Giant Gradient Watermark Behind Bottom of Phones */}
+          <div className="ml-dualphone-watermark" aria-hidden="true">
+            MediTrack
+          </div>
+
+          <div className="ml-dualphone-pair">
+            {/* LEFT SILVER IPHONE 15 PRO: Patient Home + Live Clinic Doctors */}
+            <div className="ml-ip15-frame ml-ip15-frame--left">
+              <span className="ml-ip15-btn ml-ip15-btn--action" aria-hidden="true" />
+              <span className="ml-ip15-btn ml-ip15-btn--volup" aria-hidden="true" />
+              <span className="ml-ip15-btn ml-ip15-btn--voldown" aria-hidden="true" />
+              <span className="ml-ip15-btn ml-ip15-btn--power" aria-hidden="true" />
+              <div className="ml-ip15-bezel">
+                <div className="ml-mphone">
+                  <div className="ml-mphone-status">
+                    <span>9:41</span>
+                    <span className="ml-mphone-island">
+                      <i className="ml-mphone-lens" />
+                    </span>
+                    <span className="ml-mphone-sig">5G</span>
+                  </div>
+
+                  <div className="ml-mphone-head">
+                    <div className="ml-mphone-user">
+                      <img
+                        src="/assets/people/pat-naledi.jpg"
+                        alt="Naledi Mokoena"
+                        className="ml-mphone-uav"
+                      />
+                      <div>
+                        <strong>Oct 21, Wed</strong>
+                        <span>Care plan active</span>
+                      </div>
+                    </div>
+                    <div className="ml-mphone-hicons">
+                      <Search size={13} />
+                      <Bell size={13} />
+                    </div>
+                  </div>
+
+                  <h3 className="ml-mphone-greet">
+                    Good morning,
+                    <br />
+                    Naledi.
+                  </h3>
+
+                  <div className="ml-mphone-tabs">
+                    <span className="is-active">All</span>
+                    <span>Cardiology</span>
+                    <span>Pediatrics</span>
+                  </div>
+
+                  <div className="ml-mphone-secrow">
+                    <strong>Available Clinicians</strong>
+                    <span>4 on duty</span>
+                  </div>
+
+                  <div className="ml-mphone-doclist">
+                    <div className="ml-mphone-doccard">
+                      <img
+                        src="/assets/people/doc-dube.jpg"
+                        alt="Dr. Kabelo Dube"
+                        className="ml-mphone-docav"
+                      />
+                      <div className="ml-mphone-docinfo">
+                        <strong>Dr. Kabelo Dube</strong>
+                        <span>Cardiology · Suite H00104</span>
+                      </div>
+                      <button
+                        type="button"
+                        className="ml-mphone-callbtn"
+                        aria-label="Book with Dr. Kabelo Dube"
+                        onClick={() => triggerBookingNav('/patient')}
+                      >
+                        <Phone size={11} />
+                      </button>
+                    </div>
+
+                    <div className="ml-mphone-doccard">
+                      <img
+                        src="/assets/people/doc-moagi.jpg"
+                        alt="Dr. Lerato Moagi"
+                        className="ml-mphone-docav"
+                      />
+                      <div className="ml-mphone-docinfo">
+                        <strong>Dr. Lerato Moagi</strong>
+                        <span>Pediatrics · Suite H00108</span>
+                      </div>
+                      <button
+                        type="button"
+                        className="ml-mphone-callbtn"
+                        aria-label="Book with Dr. Lerato Moagi"
+                        onClick={() => triggerBookingNav('/patient')}
+                      >
+                        <Phone size={11} />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="ml-mphone-dock">
+                    <span className="ml-mphone-dock-active">Home</span>
+                    <Calendar size={13} />
+                    <Mail size={13} />
+                    <User size={13} />
+                  </div>
+                  <div className="ml-mphone-homebar" aria-hidden="true" />
+                </div>
+              </div>
+            </div>
+
+            {/* RIGHT SILVER IPHONE 15 PRO: Doctor Profile + Live Slot Picker + Floating Card */}
+            <div className="ml-mphone-wrap-right">
+              <div className="ml-ip15-frame">
+                <span className="ml-ip15-btn ml-ip15-btn--action" aria-hidden="true" />
+                <span className="ml-ip15-btn ml-ip15-btn--volup" aria-hidden="true" />
+                <span className="ml-ip15-btn ml-ip15-btn--voldown" aria-hidden="true" />
+                <span className="ml-ip15-btn ml-ip15-btn--power" aria-hidden="true" />
+                <div className="ml-ip15-bezel">
+                  <div className="ml-mphone ml-mphone--right">
+                    <div className="ml-mphone-status">
+                      <span>9:41</span>
+                      <span className="ml-mphone-island">
+                        <i className="ml-mphone-lens" />
+                      </span>
+                      <span className="ml-mphone-sig">5G</span>
+                    </div>
+
+                    <div className="ml-mphone-profbar">
+                      <ChevronRight size={13} style={{ transform: 'rotate(180deg)' }} />
+                      <span>Doctor Profile</span>
+                      <span>&hellip;</span>
+                    </div>
+
+                    <div className="ml-mphone-docbanner">
+                      <div className="ml-mphone-docbanner-copy">
+                        <strong>
+                          Dr. Amara
+                          <br />
+                          Ndlovu
+                        </strong>
+                        <span>Family Physician</span>
+                        <small>Central Community Clinic · 4.9 ★</small>
+                      </div>
+                      <img
+                        src="/assets/people/doc-ndlovu.jpg"
+                        alt="Dr. Amara Ndlovu"
+                        className="ml-mphone-docbanner-img"
+                      />
+                    </div>
+
+                    <div className="ml-mphone-feeline">
+                      <div>
+                        <strong>Free</strong> <span>community clinic visit</span>
+                      </div>
+                      <div className="ml-mphone-feeicons">
+                        <span><Mail size={11} /></span>
+                        <span><Phone size={11} /></span>
+                      </div>
+                    </div>
+
+                    <div className="ml-mphone-pickhead">
+                      <strong>Pick a day</strong>
+                      <span>Oct 2026</span>
+                    </div>
+                    <div className="ml-mphone-days">
+                      <span><em>Mon</em><b>19</b></span>
+                      <span><em>Tue</em><b>20</b></span>
+                      <span className="is-active"><em>Wed</em><b>21</b></span>
+                      <span><em>Thu</em><b>22</b></span>
+                      <span><em>Fri</em><b>23</b></span>
+                    </div>
+
+                    <div className="ml-mphone-pickhead">
+                      <strong>Pick a time</strong>
+                      <span>Free slots</span>
+                    </div>
+                    <div className="ml-mphone-times">
+                      <span>09:00</span>
+                      <span className="is-active">10:00</span>
+                      <span>11:00</span>
+                      <span>14:00</span>
+                    </div>
+
+                    <button
+                      type="button"
+                      className="ml-mphone-confirm"
+                      onClick={() => triggerBookingNav('/patient')}
+                    >
+                      Confirm appointment
+                    </button>
+                    <div className="ml-mphone-homebar" aria-hidden="true" />
+                  </div>
+                </div>
+              </div>
+
+              {/* Floating Pop-Out Live Clinic Card */}
+              <div className="ml-mphone-popcard">
+                <div className="ml-mphone-pophead">
+                  <strong>Slot confirmed · SMS active</strong>
+                  <Calendar size={12} />
+                </div>
+                <div className="ml-mphone-popdoc">
+                  <img src="/assets/people/doc-ndlovu.jpg" alt="" />
+                  <div>
+                    <strong>Dr. Amara Ndlovu</strong>
+                    <span>General Care · 10:00 AM</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ====================================================================
           5. PURE BLACK ARCHITECTURAL FOOTER
          ==================================================================== */}
       <footer className="ml-footer">

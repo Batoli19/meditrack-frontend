@@ -1,8 +1,10 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
+  ArrowLeft,
   BarChart3,
   Bell,
   Calendar,
+  CalendarClock,
   CalendarPlus,
   ChevronRight,
   ClipboardCheck,
@@ -20,6 +22,7 @@ import {
   Search,
   Settings,
   Shield,
+  UserCheck,
   Users,
   X,
   type LucideIcon,
@@ -42,6 +45,7 @@ export const ROLE_NAV_ITEMS: Record<UserRole, RoleNavItem[]> = {
     { id: 'schedule', label: 'Calendar & Booking', icon: Calendar },
     { id: 'appointments', label: 'Appointments', icon: Clock },
     { id: 'requests', label: 'Pending Requests', icon: Inbox },
+    { id: 'patients', label: 'Patients', icon: Users },
     { id: 'contacted', label: 'People Contacted', icon: PhoneCall },
     { id: 'emails', label: 'Emails Sent', icon: Mail },
     { id: 'followups', label: 'Follow-Ups', icon: ClipboardCheck },
@@ -53,9 +57,11 @@ export const ROLE_NAV_ITEMS: Record<UserRole, RoleNavItem[]> = {
   patient: [
     { id: 'my-overview', label: 'My Visits', icon: Calendar },
     { id: 'book', label: 'Book Visit', icon: CalendarPlus },
+    { id: 'profile', label: 'Profile & Alerts', icon: UserCheck },
   ],
   manager: [
     { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+    { id: 'roster', label: 'Clinician Roster', icon: CalendarClock },
     { id: 'reports', label: 'Reports', icon: BarChart3 },
   ],
   admin: [
@@ -98,13 +104,21 @@ export function WorkspaceShell({
   children,
 }: WorkspaceShellProps) {
   const { user, switchRolePreview, signOut } = useAuth();
-  const { navigate } = useRouter();
+  const { navigate, goBack } = useRouter();
   // Normal expanded sidebar on every page by default (collapsible if desired)
   const [sidebarExpanded, setSidebarExpanded] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const viewHistoryRef = useRef<string[]>([activeView]);
+
+  useEffect(() => {
+    const history = viewHistoryRef.current;
+    if (history[history.length - 1] !== activeView) {
+      history.push(activeView);
+    }
+  }, [activeView]);
 
   const activeUser = user && user.role === role ? user : DEMO_USERS[role];
   const navItems = ROLE_NAV_ITEMS[role];
@@ -112,6 +126,19 @@ export function WorkspaceShell({
   function handleNav(id: string) {
     onSelectView(id);
     setMobileMenuOpen(false);
+  }
+
+  function handleBack() {
+    const history = viewHistoryRef.current;
+    if (history.length > 1) {
+      history.pop();
+      const prevView = history[history.length - 1];
+      if (prevView) {
+        onSelectView(prevView);
+        return;
+      }
+    }
+    goBack('/');
   }
 
   return (
@@ -243,6 +270,17 @@ export function WorkspaceShell({
               onClick={() => setMobileMenuOpen(true)}
             >
               <Menu size={18} />
+            </button>
+
+            <button
+              type="button"
+              className="mc2-back-btn"
+              aria-label="Go back"
+              title="Back"
+              onClick={handleBack}
+            >
+              <ArrowLeft size={15} strokeWidth={2} />
+              <span>Back</span>
             </button>
 
             <div className="mc2-search">

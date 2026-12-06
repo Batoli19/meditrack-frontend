@@ -1,12 +1,12 @@
-import { useEffect, useState, type CSSProperties, type DragEvent, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type DragEvent, type FormEvent } from 'react';
 import {
   Check,
   ChevronLeft,
   ChevronRight,
+  GripVertical,
   Inbox,
   Mail,
   MessageSquare,
-  MoreHorizontal,
   Phone,
   Plus,
   Trash2,
@@ -32,25 +32,44 @@ const GRID_HOURS: Array<{
   slots: TimeSlot[];
   showNowLine?: boolean;
 }> = [
-  { hourLabel: '09:00', primarySlot: '09:00 AM', slots: ['09:00 AM', '09:30 AM'], showNowLine: true },
+  { hourLabel: '9:00', primarySlot: '09:00 AM', slots: ['09:00 AM', '09:30 AM'] },
   { hourLabel: '10:00', primarySlot: '10:00 AM', slots: ['10:00 AM', '10:30 AM'] },
-  { hourLabel: '11:00', primarySlot: '11:00 AM', slots: ['11:00 AM', '11:30 AM'] },
-  { hourLabel: '02:00', primarySlot: '02:00 PM', slots: ['02:00 PM', '02:30 PM'] },
-  { hourLabel: '03:00', primarySlot: '03:00 PM', slots: ['03:00 PM', '03:30 PM'] },
+  { hourLabel: '11:00', primarySlot: '11:00 AM', slots: ['11:00 AM', '11:30 AM'], showNowLine: true },
+  { hourLabel: '12:00', primarySlot: '12:00 PM', slots: ['12:00 PM'] },
+  { hourLabel: '13:00', primarySlot: '01:00 PM', slots: ['01:00 PM'] },
+  { hourLabel: '14:00', primarySlot: '02:00 PM', slots: ['02:00 PM', '02:30 PM'] },
+  { hourLabel: '15:00', primarySlot: '03:00 PM', slots: ['03:00 PM', '03:30 PM'] },
 ];
+
+function short24h(slot: TimeSlot): string {
+  const map: Record<TimeSlot, string> = {
+    '09:00 AM': '9:00',
+    '09:30 AM': '9:30',
+    '10:00 AM': '10:00',
+    '10:30 AM': '10:30',
+    '11:00 AM': '11:00',
+    '11:30 AM': '11:30',
+    '12:00 PM': '12:00',
+    '01:00 PM': '13:00',
+    '02:00 PM': '14:00',
+    '02:30 PM': '14:30',
+    '03:00 PM': '15:00',
+    '03:30 PM': '15:30',
+  };
+  return map[slot] ?? slot;
+}
 
 function pastelToneFor(status: AppointmentStatus): string {
   switch (status) {
     case 'Completed':
-      return 'is-mint';
     case 'Checked In':
-      return 'is-sky';
+      return 'is-mint';
     case 'Pending':
       return 'is-lavender';
     case 'Cancelled':
       return 'is-blush';
     default:
-      return 'is-sky';
+      return 'is-indigo';
   }
 }
 
@@ -91,7 +110,8 @@ export function ScheduleCalendarSection({
   const [axisMode, setAxisMode] = useState<'doctors' | 'weekdays'>(defaultAxis);
   const [selectedDate, setSelectedDate] = useState<string>(TODAY_ISO);
 
-  // Drag & Drop State
+  // Drag & Drop State (with ref fallback so drops never fail across browsers)
+  const dragAptIdRef = useRef<string | null>(null);
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [dragOverKey, setDragOverKey] = useState<string | null>(null);
 
@@ -198,7 +218,9 @@ export function ScheduleCalendarSection({
   }
 
   function handleDragStart(e: DragEvent<HTMLDivElement>, aptId: string) {
+    dragAptIdRef.current = aptId;
     setDraggingId(aptId);
+    e.dataTransfer.setData('application/x-meditrack-apt', aptId);
     e.dataTransfer.setData('text/plain', aptId);
     e.dataTransfer.effectAllowed = 'move';
   }
@@ -209,12 +231,24 @@ export function ScheduleCalendarSection({
     if (dragOverKey !== cellKey) setDragOverKey(cellKey);
   }
 
+  function handleCellDragLeave(e: DragEvent<HTMLDivElement>, cellKey: string) {
+    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+      setDragOverKey((prev) => (prev === cellKey ? null : prev));
+    }
+  }
+
   function handleCellDrop(
     e: DragEvent<HTMLDivElement>,
     target: { doctorId?: string; date?: string; timeSlot: TimeSlot },
   ) {
     e.preventDefault();
-    const aptId = e.dataTransfer.getData('text/plain') || draggingId;
+    e.stopPropagation();
+    const aptId =
+      e.dataTransfer.getData('application/x-meditrack-apt') ||
+      e.dataTransfer.getData('text/plain') ||
+      dragAptIdRef.current ||
+      draggingId;
+    dragAptIdRef.current = null;
     setDraggingId(null);
     setDragOverKey(null);
     if (!aptId) return;
@@ -223,7 +257,13 @@ export function ScheduleCalendarSection({
       setToast({ type: 'error', text: res.error ?? 'Slot already occupied.' });
       return;
     }
-    setToast({ type: 'info', text: `Moved appointment to ${target.timeSlot}.` });
+    const dayLabel = target.date
+      ? ACTIVE_WEEK_DATES.find((d) => d.iso === target.date)?.label ?? target.date
+      : '';
+    setToast({
+      type: 'info',
+      text: `Rescheduled appointment to ${dayLabel ? `${dayLabel} · ` : ''}${target.timeSlot}.`,
+    });
   }
 
   async function handleAddSubmit(e: FormEvent<HTMLFormElement>) {
@@ -276,12 +316,14 @@ export function ScheduleCalendarSection({
 
   function renderEventCard(apt: ClinicAppointment) {
     const tone = pastelToneFor(apt.status);
+    const doc = doctors.find((d) => d.id === apt.doctorId);
     return (
       <div
         key={apt.id}
         draggable={!embedded}
         onDragStart={(e) => handleDragStart(e, apt.id)}
         onDragEnd={() => {
+          dragAptIdRef.current = null;
           setDraggingId(null);
           setDragOverKey(null);
         }}
@@ -299,20 +341,35 @@ export function ScheduleCalendarSection({
         }}
         className={`cal-ev ${tone} ${draggingId === apt.id ? 'is-dragging' : ''}`}
       >
-        <div className="cal-ev__top">
-          <ClinicalAvatar
-            portrait={apt.patientPortrait}
-            initials={apt.patientInitials}
-            name={apt.patientName}
-            size={28}
-          />
-          <div className="cal-ev__meta">
+        <div className="cal-ev__summary">
+          <div className="cal-ev__lines">
             <strong>{apt.patientName}</strong>
-            <span>{apt.timeSlot.replace(/\s+[AP]M$/, '')} • 30 min</span>
+            <span>
+              {apt.visitType} · {short24h(apt.timeSlot)}
+            </span>
           </div>
-          <MoreHorizontal size={14} className="cal-ev__more" />
+          {!embedded && <GripVertical size={13} className="cal-ev__grip" aria-hidden="true" />}
         </div>
-        <div className="cal-ev__pill">{apt.visitType}</div>
+
+        {/* Smooth Hover Reveal Drawer (Exact Maya Chen Hover Card Reference) */}
+        <div className="cal-ev__reveal">
+          <div className="cal-ev__reveal-inner">
+            <div className="cal-ev__docrow">
+              <ClinicalAvatar
+                portrait={doc?.portrait}
+                initials={doc?.initials ?? 'DR'}
+                name={doc?.name}
+                size={20}
+              />
+              <span>{doc?.name ?? apt.department}</span>
+            </div>
+            <div className="cal-ev__reveal-foot">
+              <span className="cal-ev__status-pill">
+                {apt.status === 'Pending' ? 'New · pending review' : `${apt.status} · ${apt.roomCode}`}
+              </span>
+            </div>
+          </div>
+        </div>
       </div>
     );
   }
@@ -419,131 +476,149 @@ export function ScheduleCalendarSection({
         </div>
       )}
 
-      {/* Spacious Minimalist White Grid (Exact Reference!) */}
+      {/* Minimalist Clean Weekly Schedule Grid (Hover Reveal + Drag-and-Drop) */}
       <div className="cal-board">
-        {/* Column Headers */}
-        <div
-          className="cal-grid-head"
-          style={{
-            gridTemplateColumns:
-              axisMode === 'weekdays'
-                ? '68px repeat(5, minmax(150px, 1fr))'
-                : `68px repeat(${doctors.length}, minmax(180px, 1fr))`,
-          }}
-        >
-          <div />
-          {axisMode === 'weekdays'
-            ? ACTIVE_WEEK_DATES.map((d) => (
-                <div
-                  key={d.iso}
-                  className={`cal-col-head ${d.isToday ? 'is-today' : ''}`}
-                >
-                  {d.short} {d.dayNum}
-                </div>
-              ))
-            : doctors.map((doc) => (
-                <div key={doc.id} className="cal-col-head is-doc">
-                  <strong>{doc.name}</strong>
-                  <span>{doc.department}</span>
-                </div>
-              ))}
-        </div>
+        <div className="cal-board-inner">
+          {/* Column Headers — MON 19 / TUE 20 / WED 21 (purple today) / THU 22 / FRI 23 */}
+          <div
+            className="cal-grid-head"
+            style={{
+              gridTemplateColumns:
+                axisMode === 'weekdays'
+                  ? '60px repeat(5, minmax(156px, 1fr))'
+                  : `60px repeat(${doctors.length}, minmax(175px, 1fr))`,
+            }}
+          >
+            <div />
+            {axisMode === 'weekdays'
+              ? ACTIVE_WEEK_DATES.map((d) => (
+                  <div
+                    key={d.iso}
+                    className={`cal-col-head is-daystack ${d.isToday ? 'is-today' : ''}`}
+                  >
+                    <span className="cal-col-day">{d.short.toUpperCase()}</span>
+                    <strong className="cal-col-num">{d.dayNum}</strong>
+                  </div>
+                ))
+              : doctors.map((doc) => (
+                  <div key={doc.id} className="cal-col-head is-doc">
+                    <div className="cal-doc-head-row">
+                      <ClinicalAvatar
+                        portrait={doc.portrait}
+                        initials={doc.initials}
+                        name={doc.name}
+                        size={26}
+                      />
+                      <div>
+                        <strong>{doc.name}</strong>
+                        <span>{doc.department}</span>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+          </div>
 
-        {/* Time Rows */}
-        <div className="cal-grid-body">
-          {GRID_HOURS.map((row) => (
-            <div
-              key={row.hourLabel}
-              className="cal-row"
-              style={{
-                gridTemplateColumns:
-                  axisMode === 'weekdays'
-                    ? '68px repeat(5, minmax(150px, 1fr))'
-                    : `68px repeat(${doctors.length}, minmax(180px, 1fr))`,
-              }}
-            >
-              <div className="cal-time-cell">
-                <span>{row.hourLabel}</span>
+          {/* Time Rows */}
+          <div className="cal-grid-body">
+            {GRID_HOURS.map((row) => (
+              <div
+                key={row.hourLabel}
+                className="cal-row"
+                style={{
+                  gridTemplateColumns:
+                    axisMode === 'weekdays'
+                      ? '60px repeat(5, minmax(156px, 1fr))'
+                      : `60px repeat(${doctors.length}, minmax(175px, 1fr))`,
+                }}
+              >
+                <div className="cal-time-cell">
+                  <span>{row.hourLabel}</span>
+                </div>
+
+                {axisMode === 'weekdays'
+                  ? ACTIVE_WEEK_DATES.map((d) => {
+                      const cellKey = `${d.iso}-${row.hourLabel}`;
+                      const cellApts = visibleAppointments.filter(
+                        (a) => a.date === d.iso && row.slots.includes(a.timeSlot),
+                      );
+                      return (
+                        <div
+                          key={cellKey}
+                          className={`cal-cell ${dragOverKey === cellKey ? 'is-over' : ''}`}
+                          onDragEnter={(e) => handleCellDragOver(e, cellKey)}
+                          onDragOver={(e) => handleCellDragOver(e, cellKey)}
+                          onDragLeave={(e) => handleCellDragLeave(e, cellKey)}
+                          onDrop={(e) =>
+                            handleCellDrop(e, { date: d.iso, timeSlot: row.primarySlot })
+                          }
+                          onClick={() => {
+                            if (cellApts.length === 0) {
+                              openAddForSlot(doctors[0].id, d.iso, row.primarySlot);
+                            }
+                          }}
+                        >
+                          {row.showNowLine && d.isToday && (
+                            <div className="cal-red-now" aria-hidden="true">
+                              <span className="cal-red-dot" />
+                              <span className="cal-red-bar" />
+                            </div>
+                          )}
+
+                          {cellApts.length > 0 ? (
+                            <div className="cal-ev-stack">
+                              {cellApts.map((apt) => renderEventCard(apt))}
+                            </div>
+                          ) : (
+                            <div className="cal-empty-add" aria-hidden="true">
+                              <Plus size={13} />
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })
+                  : doctors.map((doc) => {
+                      const cellKey = `${doc.id}-${row.hourLabel}`;
+                      const cellApts = visibleAppointments.filter(
+                        (a) =>
+                          a.doctorId === doc.id &&
+                          a.date === selectedDate &&
+                          row.slots.includes(a.timeSlot),
+                      );
+                      return (
+                        <div
+                          key={cellKey}
+                          className={`cal-cell ${dragOverKey === cellKey ? 'is-over' : ''}`}
+                          onDragEnter={(e) => handleCellDragOver(e, cellKey)}
+                          onDragOver={(e) => handleCellDragOver(e, cellKey)}
+                          onDragLeave={(e) => handleCellDragLeave(e, cellKey)}
+                          onDrop={(e) =>
+                            handleCellDrop(e, {
+                              doctorId: doc.id,
+                              date: selectedDate,
+                              timeSlot: row.primarySlot,
+                            })
+                          }
+                          onClick={() => {
+                            if (cellApts.length === 0) {
+                              openAddForSlot(doc.id, selectedDate, row.primarySlot);
+                            }
+                          }}
+                        >
+                          {cellApts.length > 0 ? (
+                            <div className="cal-ev-stack">
+                              {cellApts.map((apt) => renderEventCard(apt))}
+                            </div>
+                          ) : (
+                            <div className="cal-empty-add" aria-hidden="true">
+                              <Plus size={13} />
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
               </div>
-
-              {/* Signature Electric-Blue Live Time Pill + Dotted Horizontal Line */}
-              {row.showNowLine && (
-                <div className="cal-now-line" aria-hidden="true">
-                  <span className="cal-now-pill">09:50</span>
-                  <div className="cal-now-dots" />
-                </div>
-              )}
-
-              {axisMode === 'weekdays'
-                ? ACTIVE_WEEK_DATES.map((d) => {
-                    const cellKey = `${d.iso}-${row.hourLabel}`;
-                    const cellApts = visibleAppointments.filter(
-                      (a) => a.date === d.iso && row.slots.includes(a.timeSlot),
-                    );
-                    return (
-                      <div
-                        key={cellKey}
-                        className={`cal-cell ${dragOverKey === cellKey ? 'is-over' : ''}`}
-                        onDragOver={(e) => handleCellDragOver(e, cellKey)}
-                        onDragLeave={() => setDragOverKey(null)}
-                        onDrop={(e) =>
-                          handleCellDrop(e, { date: d.iso, timeSlot: row.primarySlot })
-                        }
-                        onClick={() => {
-                          if (cellApts.length === 0) {
-                            openAddForSlot(doctors[0].id, d.iso, row.primarySlot);
-                          }
-                        }}
-                      >
-                        {cellApts.length > 0 ? (
-                          cellApts.slice(0, 1).map((apt) => renderEventCard(apt))
-                        ) : (
-                          <div className="cal-empty-add" aria-hidden="true">
-                            <Plus size={14} />
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })
-                : doctors.map((doc) => {
-                    const cellKey = `${doc.id}-${row.hourLabel}`;
-                    const cellApts = visibleAppointments.filter(
-                      (a) =>
-                        a.doctorId === doc.id &&
-                        a.date === selectedDate &&
-                        row.slots.includes(a.timeSlot),
-                    );
-                    return (
-                      <div
-                        key={cellKey}
-                        className={`cal-cell ${dragOverKey === cellKey ? 'is-over' : ''}`}
-                        onDragOver={(e) => handleCellDragOver(e, cellKey)}
-                        onDragLeave={() => setDragOverKey(null)}
-                        onDrop={(e) =>
-                          handleCellDrop(e, {
-                            doctorId: doc.id,
-                            date: selectedDate,
-                            timeSlot: row.primarySlot,
-                          })
-                        }
-                        onClick={() => {
-                          if (cellApts.length === 0) {
-                            openAddForSlot(doc.id, selectedDate, row.primarySlot);
-                          }
-                        }}
-                      >
-                        {cellApts.length > 0 ? (
-                          cellApts.slice(0, 1).map((apt) => renderEventCard(apt))
-                        ) : (
-                          <div className="cal-empty-add" aria-hidden="true">
-                            <Plus size={14} />
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
       </div>
 

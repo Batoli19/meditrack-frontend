@@ -3,6 +3,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
   type AnchorHTMLAttributes,
   type MouseEvent,
@@ -12,6 +13,7 @@ import {
 interface RouterContextValue {
   path: string;
   navigate: (to: string, options?: { replace?: boolean }) => void;
+  goBack: (fallback?: string) => void;
 }
 
 const RouterContext = createContext<RouterContextValue | null>(null);
@@ -23,10 +25,18 @@ function normalizePath(rawPath: string): string {
 
 export function RouterProvider({ children }: { children: ReactNode }) {
   const [path, setPath] = useState<string>(() => normalizePath(window.location.pathname));
+  const historyStackRef = useRef<string[]>([normalizePath(window.location.pathname)]);
 
   useEffect(() => {
     const handlePopState = () => {
-      setPath(normalizePath(window.location.pathname));
+      const next = normalizePath(window.location.pathname);
+      const stack = historyStackRef.current;
+      if (stack.length > 1 && stack[stack.length - 2] === next) {
+        stack.pop();
+      } else if (stack[stack.length - 1] !== next) {
+        stack.push(next);
+      }
+      setPath(next);
     };
 
     window.addEventListener('popstate', handlePopState);
@@ -37,14 +47,31 @@ export function RouterProvider({ children }: { children: ReactNode }) {
     const next = normalizePath(to);
     if (options?.replace) {
       window.history.replaceState({}, '', next);
+      historyStackRef.current[historyStackRef.current.length - 1] = next;
     } else {
       window.history.pushState({}, '', next);
+      if (historyStackRef.current[historyStackRef.current.length - 1] !== next) {
+        historyStackRef.current.push(next);
+      }
     }
     setPath(next);
     window.scrollTo({ top: 0, behavior: 'instant' });
   }, []);
 
-  return <RouterContext.Provider value={{ path, navigate }}>{children}</RouterContext.Provider>;
+  const goBack = useCallback(
+    (fallback = '/') => {
+      if (historyStackRef.current.length > 1) {
+        window.history.back();
+        return;
+      }
+      navigate(fallback);
+    },
+    [navigate],
+  );
+
+  return (
+    <RouterContext.Provider value={{ path, navigate, goBack }}>{children}</RouterContext.Provider>
+  );
 }
 
 export function useRouter(): RouterContextValue {

@@ -1,8 +1,9 @@
 import { useRef, useState, type FormEvent } from 'react';
+import { ArrowLeft } from 'lucide-react';
 import { CapsuleLogoMark } from '../../components/BrandLogo';
 import { GoogleMark, Icon } from '../../components/Icons';
 import { ModalDialog } from '../../components/ModalDialog';
-import { Link } from '../../components/router';
+import { Link, useRouter } from '../../components/router';
 import { AuthShowcase } from './AuthShowcase';
 import { useAuth } from './AuthContext';
 import { DEMO_USERS, type UserRole } from './authTypes';
@@ -22,6 +23,7 @@ const ROLE_OPTIONS: Array<{ value: UserRole; label: string; email: string }> = [
 
 export function LoginPage() {
   const { signInPreview } = useAuth();
+  const { goBack } = useRouter();
   const [selectedRole, setSelectedRole] = useState<UserRole>('reception');
   const [identifier, setIdentifier] = useState<string>('sarah.molefe@mediclinic.bw');
   const [password, setPassword] = useState<string>('SamplePass1');
@@ -84,7 +86,13 @@ export function LoginPage() {
 
         <main id="main-content" className="auth2-form-side" aria-labelledby="login-heading">
           <div className="auth2-form-box">
-            <CapsuleLogoMark variant="dark" />
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+              <CapsuleLogoMark variant="dark" />
+              <button type="button" className="mc2-back-btn" onClick={() => goBack('/')}>
+                <ArrowLeft size={15} strokeWidth={2} />
+                <span>Back</span>
+              </button>
+            </div>
 
             <h1 id="login-heading" className="auth2-title">
               Login

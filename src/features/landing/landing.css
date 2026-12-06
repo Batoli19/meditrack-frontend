@@ -1527,3 +1527,623 @@
     grid-template-columns: 1fr;
   }
 }
+
+
+/* ==========================================================================
+   4.5. DUAL-PHONE MEDITRACK SHOWCASE BAND (Mednexa-Inspired, Azure Palette)
+   ========================================================================== */
+.ml-dualphone-band {
+  padding: 56px 24px 0;
+  background: #ffffff;
+}
+
+.ml-dualphone-stage {
+  position: relative;
+  max-width: 1240px;
+  margin: 0 auto;
+  border-radius: 32px 32px 0 0;
+  padding: 68px 32px 72px;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 22% 18%, rgba(255, 255, 255, 0.92) 0%, transparent 52%),
+    radial-gradient(circle at 82% 85%, rgba(59, 134, 255, 0.24) 0%, transparent 55%),
+    linear-gradient(180deg, #f3f7ff 0%, #e4efff 58%, #cde0ff 100%);
+  border: 1px solid #e2ecff;
+  border-bottom: none;
+}
+
+/* Giant Soft-Gradient Watermark Behind Bottom of Phones */
+.ml-dualphone-watermark {
+  position: absolute;
+  left: 50%;
+  bottom: -24px;
+  transform: translateX(-50%);
+  font-size: clamp(5.8rem, 16vw, 14.5rem);
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  line-height: 0.86;
+  white-space: nowrap;
+  user-select: none;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(37, 99, 235, 0.24) 0%, rgba(37, 99, 235, 0.05) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  z-index: 1;
+}
+
+.ml-dualphone-pair {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 54px;
+  flex-wrap: wrap;
+}
+
+/* Authentic Brushed Silver Titanium iPhone 15 Pro Hardware Frame */
+.ml-ip15-frame {
+  position: relative;
+  width: 294px;
+  padding: 5px;
+  border-radius: 52px;
+  background: linear-gradient(
+    142deg,
+    #f6f8fb 0%,
+    #cfd6e0 18%,
+    #fbfcfe 38%,
+    #aeb7c5 62%,
+    #edf1f7 82%,
+    #b7c0ce 100%
+  );
+  box-shadow:
+    0 34px 72px rgba(15, 38, 86, 0.22),
+    0 12px 26px rgba(15, 23, 42, 0.12),
+    inset 0 1px 1.5px rgba(255, 255, 255, 0.96),
+    inset 0 -1.5px 2px rgba(71, 85, 105, 0.35),
+    0 0 0 1px rgba(148, 163, 184, 0.55);
+}
+
+/* Subtle metallic antenna bands on Silver Titanium frame */
+.ml-ip15-frame::before,
+.ml-ip15-frame::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, rgba(100, 116, 139, 0.45) 0 5px, transparent 5px calc(100% - 5px), rgba(100, 116, 139, 0.45) calc(100% - 5px));
+  pointer-events: none;
+}
+
+.ml-ip15-frame::before { top: 68px; }
+.ml-ip15-frame::after { bottom: 68px; }
+
+/* Physical Silver Titanium Side Buttons */
+.ml-ip15-btn {
+  position: absolute;
+  width: 3.5px;
+  background: linear-gradient(180deg, #f3f6fa 0%, #b8c1cf 45%, #e7ecf3 75%, #8f99a8 100%);
+  box-shadow:
+    -1px 0 2px rgba(15, 23, 42, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  pointer-events: none;
+}
+
+.ml-ip15-btn--action {
+  left: -3.5px;
+  top: 102px;
+  height: 22px;
+  border-radius: 3px 0 0 3px;
+}
+
+.ml-ip15-btn--volup {
+  left: -3.5px;
+  top: 140px;
+  height: 44px;
+  border-radius: 3px 0 0 3px;
+}
+
+.ml-ip15-btn--voldown {
+  left: -3.5px;
+  top: 194px;
+  height: 44px;
+  border-radius: 3px 0 0 3px;
+}
+
+.ml-ip15-btn--power {
+  right: -3.5px;
+  top: 160px;
+  height: 66px;
+  border-radius: 0 3px 3px 0;
+  box-shadow:
+    1px 0 2px rgba(15, 23, 42, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+/* Glossy Black Ceramic Shield Bezel */
+.ml-ip15-bezel {
+  padding: 7px;
+  border-radius: 47px;
+  background: linear-gradient(180deg, #16181d 0%, #090a0d 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.08),
+    0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+.ml-mphone {
+  width: 100%;
+  border-radius: 40px;
+  padding: 12px 15px 10px;
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  color: #0f172a;
+  overflow: hidden;
+}
+
+.ml-ip15-frame--left {
+  margin-top: 0;
+}
+
+.ml-mphone-wrap-right {
+  position: relative;
+  margin-top: 46px;
+}
+
+.ml-mphone-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.64rem;
+  font-weight: 700;
+  color: #0f172a;
+  padding: 0 4px;
+}
+
+/* True Black iPhone 15 Pro Dynamic Island with Front Camera Glint */
+.ml-mphone-island {
+  position: relative;
+  width: 78px;
+  height: 21px;
+  border-radius: 999px;
+  background: #07080a;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: 7px;
+}
+
+.ml-mphone-lens {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: radial-gradient(circle at 35% 35%, #3b5bdb 0%, #111827 55%, #020617 100%);
+  box-shadow: inset 0 0 2px rgba(147, 197, 253, 0.55);
+}
+
+.ml-mphone-homebar {
+  width: 96px;
+  height: 4px;
+  border-radius: 999px;
+  background: #0f172a;
+  opacity: 0.22;
+  margin: 4px auto 0;
+}
+
+.ml-mphone-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.ml-mphone-user {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ml-mphone-uav {
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  object-fit: cover;
+  object-position: center 15%;
+  border: 1.5px solid #dbeafe;
+  flex-shrink: 0;
+}
+
+.ml-mphone-user strong { display: block; font-size: 0.7rem; color: #0f172a; }
+.ml-mphone-user span { font-size: 0.62rem; color: #2563eb; }
+
+.ml-mphone-hicons {
+  display: inline-flex;
+  gap: 8px;
+  color: #475569;
+}
+
+.ml-mphone-greet {
+  margin: 2px 0 0;
+  font-size: 1.28rem;
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  color: #0f172a;
+}
+
+.ml-mphone-tabs {
+  display: flex;
+  gap: 6px;
+}
+
+.ml-mphone-tabs span {
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 0.66rem;
+  font-weight: 500;
+}
+
+.ml-mphone-tabs span.is-active {
+  background: #1d4ed8;
+  color: #ffffff;
+}
+
+.ml-mphone-secrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.76rem;
+}
+
+.ml-mphone-secrow span {
+  font-size: 0.64rem;
+  color: #64748b;
+}
+
+.ml-mphone-doclist {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.ml-mphone-doccard {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px;
+  border-radius: 16px;
+  background: #f8fafc;
+  border: 1px solid #eef2f7;
+}
+
+.ml-mphone-docav {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  object-fit: cover;
+  object-position: center 15%;
+  flex-shrink: 0;
+}
+
+.ml-mphone-docinfo {
+  flex: 1;
+  min-width: 0;
+}
+
+.ml-mphone-docinfo strong {
+  display: block;
+  font-size: 0.74rem;
+  color: #0f172a;
+}
+
+.ml-mphone-docinfo span {
+  font-size: 0.62rem;
+  color: #64748b;
+}
+
+.ml-mphone-callbtn {
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  border: none;
+  background: #1d4ed8;
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.ml-mphone-dock {
+  margin-top: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: #f8fafc;
+  border: 1px solid #edf2f7;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #64748b;
+}
+
+.ml-mphone-dock-active {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: #1d4ed8;
+  color: #ffffff;
+  font-size: 0.66rem;
+  font-weight: 600;
+}
+
+/* Right Phone Doctor Profile */
+.ml-mphone-profbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.ml-mphone-docbanner {
+  position: relative;
+  border-radius: 18px;
+  padding: 14px;
+  min-height: 112px;
+  overflow: hidden;
+  background: linear-gradient(135deg, #1d4ed8 0%, #3b86ff 100%);
+  color: #ffffff;
+  display: flex;
+  align-items: flex-end;
+}
+
+.ml-mphone-docbanner-copy {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.ml-mphone-docbanner-copy strong {
+  font-size: 0.94rem;
+  line-height: 1.15;
+}
+
+.ml-mphone-docbanner-copy span {
+  font-size: 0.65rem;
+  opacity: 0.88;
+}
+
+.ml-mphone-docbanner-copy small {
+  font-size: 0.6rem;
+  opacity: 0.82;
+}
+
+.ml-mphone-docbanner-img {
+  position: absolute;
+  right: -4px;
+  bottom: 0;
+  width: 108px;
+  height: 112px;
+  object-fit: cover;
+  object-position: center 14%;
+  mask-image: linear-gradient(90deg, transparent 0%, #000 28%);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 28%);
+}
+
+.ml-mphone-feeline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.72rem;
+}
+
+.ml-mphone-feeline strong { font-size: 0.95rem; color: #0f172a; }
+.ml-mphone-feeline span { color: #64748b; font-size: 0.64rem; }
+
+.ml-mphone-feeicons {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.ml-mphone-feeicons span {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #1d4ed8;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ml-mphone-pickhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.7rem;
+}
+
+.ml-mphone-pickhead span { font-size: 0.62rem; color: #64748b; }
+
+.ml-mphone-days {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 5px;
+}
+
+.ml-mphone-days span {
+  padding: 6px 2px;
+  border-radius: 11px;
+  background: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.ml-mphone-days span em { font-style: normal; font-size: 0.56rem; color: #64748b; }
+.ml-mphone-days span b { font-size: 0.72rem; color: #0f172a; }
+
+.ml-mphone-days span.is-active {
+  background: #1d4ed8;
+}
+
+.ml-mphone-days span.is-active em,
+.ml-mphone-days span.is-active b {
+  color: #ffffff;
+}
+
+.ml-mphone-times {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+}
+
+.ml-mphone-times span {
+  padding: 6px 2px;
+  border-radius: 9px;
+  background: #f1f5f9;
+  text-align: center;
+  font-size: 0.62rem;
+  font-weight: 600;
+  color: #334155;
+}
+
+.ml-mphone-times span.is-active {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.ml-mphone-confirm {
+  margin-top: 2px;
+  height: 36px;
+  border-radius: 999px;
+  border: none;
+  background: #1d4ed8;
+  color: #ffffff;
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Floating Pop-Out Card Overhanging Right Phone */
+.ml-mphone-popcard {
+  position: absolute;
+  right: -130px;
+  bottom: 92px;
+  width: 215px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid #e2ecff;
+  box-shadow: 0 20px 44px rgba(24, 62, 138, 0.16);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ml-mphone-pophead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.68rem;
+  color: #1d4ed8;
+}
+
+.ml-mphone-popdoc {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ml-mphone-popdoc img {
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  object-fit: cover;
+  object-position: center top;
+}
+
+.ml-mphone-popdoc strong { display: block; font-size: 0.72rem; color: #0f172a; }
+.ml-mphone-popdoc span { font-size: 0.62rem; color: #64748b; }
+
+@media (max-width: 960px) {
+  .ml-mphone-wrap-right { margin-top: 0; }
+  .ml-mphone-popcard { display: none; }
+}
+
+@media (max-width: 680px) {
+  .ml-hero {
+    height: auto;
+    min-height: 88svh;
+    max-height: none;
+    padding: 14px 16px 26px;
+  }
+
+  .ml-hero-wordmark {
+    font-size: clamp(3.1rem, 15vw, 4.8rem);
+  }
+
+  .ml-hero-tagline {
+    font-size: 0.92rem;
+  }
+
+  .ml-nav {
+    height: 52px;
+    padding: 0 6px 0 14px;
+  }
+
+  .ml-nav-signin {
+    display: none;
+  }
+
+  .ml-section {
+    padding: 64px 16px;
+  }
+
+  .ml-calendar-mat {
+    padding: 10px;
+    border-radius: 18px;
+  }
+
+  .ml-window-url {
+    display: none;
+  }
+
+  .ml-records-band {
+    padding: 72px 16px 0;
+  }
+
+  .ml-dualphone-band {
+    padding: 36px 12px 0;
+  }
+
+  .ml-dualphone-stage {
+    padding: 44px 16px 56px;
+    border-radius: 24px 24px 0 0;
+  }
+
+  .ml-dualphone-pair {
+    gap: 28px;
+  }
+
+  .ml-ip15-frame {
+    width: min(290px, 86vw);
+  }
+
+  .ml-dualphone-watermark {
+    bottom: -10px;
+    font-size: clamp(4.2rem, 20vw, 6.2rem);
+  }
+
+  .ml-footer {
+    padding: 52px 18px 28px;
+  }
+}
