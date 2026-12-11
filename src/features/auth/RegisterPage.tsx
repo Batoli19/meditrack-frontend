@@ -60,7 +60,7 @@ export function RegisterPage() {
   }
 
   return (
-    <div className="auth2-shell">
+    <div className="auth2-shell auth-glass">
       <a href="#main-content" className="skip-link">
         Skip to registration form
       </a>
@@ -81,7 +81,7 @@ export function RegisterPage() {
             <h1 id="signup-heading" className="auth2-title">
               Sign Up
             </h1>
-            <p className="auth2-subtitle">Create your patient account to book and track care.</p>
+            <span className="auth2-preview-status">Preview</span>
 
             <form onSubmit={handleSubmit} noValidate>
               <div className="auth2-grid-2">
@@ -233,7 +233,6 @@ export function RegisterPage() {
 
       <ModalDialog
         open={privacyOpen}
-        eyebrow="HEALTHCARE PRIVACY"
         title="Your Records, Your Control"
         onClose={() => setPrivacyOpen(false)}
       >

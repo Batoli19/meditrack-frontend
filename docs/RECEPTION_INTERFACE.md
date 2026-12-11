@@ -41,11 +41,11 @@ Calendar cards, filters and detail badges use the same colour tokens. Text label
 
 ## Implementation
 
-- `src/features/clinic/ScheduleCalendarSection.tsx`: calendar views, filters and appointment details. The new layout applies to reception.
+- `src/features/clinic/ScheduleCalendarSection.tsx`: shared reception/clinician calendar, with reception booking controls and appointment details.
 - `src/features/clinic/ReceptionWorkspace.tsx`: reception navigation, arrivals, contact history and follow-ups.
 - `src/features/clinic/ContactReviewDialog.tsx`: contact review and the single confirmed logging action.
 - `src/features/clinic/PatientDirectoryDialog.tsx`: patient lookup and registration from the calendar.
-- `src/features/clinic/reception.css`: reception shell, calendar, cards and dialogs.
+- `src/features/clinic/staff.css`: shared staff glass surfaces, calendar and status colours, plus reception cards and dialogs.
 - `src/features/clinic/calendarDates.ts`: shared local-date helpers used by both patient and reception calendars.
 - `src/components/ModalDialog.tsx`: shared dialog focus restoration.
 

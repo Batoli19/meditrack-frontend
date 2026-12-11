@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import type { PortraitSlot } from '../../components/ClinicalAvatar';
 import { getAppointments, saveAppointment } from './clinicApi';
+import { dateKey } from './calendarDates';
 
 export type Department =
   | 'Cardiology'
@@ -1015,7 +1016,7 @@ export function ClinicStoreProvider({ children }: { children: ReactNode }) {
         authorName,
         category,
         content: trimmed,
-        createdAt: TODAY_ISO,
+        createdAt: dateKey(new Date()),
       },
       ...prev,
     ]);

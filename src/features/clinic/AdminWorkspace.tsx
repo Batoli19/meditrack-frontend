@@ -1,0 +1,436 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import { UserPlus, X, ShieldCheck } from 'lucide-react';
+import { ClinicalAvatar } from '../../components/ClinicalAvatar';
+import { ModalDialog } from '../../components/ModalDialog';
+import { WorkspaceShell } from '../../components/WorkspaceShell';
+import { createStaffAccountApi, deactivateStaffAccountApi } from './clinicApi';
+import { CLINICS, useClinicStore, type StaffAccount } from './clinicStore';
+import './staff.css';
+import './management.css';
+
+export function AdminWorkspace() {
+  const { staffAccounts, addStaffMember, toggleStaffActive } = useClinicStore();
+  const [view, setView] = useState('staff');
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [roleFilter, setRoleFilter] = useState('all');
+  const [addOpen, setAddOpen] = useState(false);
+  const [target, setTarget] = useState<StaffAccount | null>(null);
+  const [fullName, setFullName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [role, setRole] = useState<StaffAccount['role']>('Reception');
+  const [department, setDepartment] = useState<string>(CLINICS[0]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [toast, setToast] = useState('');
+  useEffect(() => {
+    if (!toast) return;
+    const timer = window.setTimeout(() => setToast(''), 4500);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
+  const filteredStaff = staffAccounts.filter(
+    (entry) =>
+      `${entry.fullName} ${entry.email} ${entry.role}`
+        .toLowerCase()
+        .includes(search.trim().toLowerCase()) &&
+      (roleFilter === 'all' || entry.role === roleFilter) &&
+      (statusFilter === 'all' ||
+        (statusFilter === 'active' ? entry.active : !entry.active)),
+  );
+  const permissions = [
+    ['Patient', 'Own appointments', 'Restricted', 'None'],
+    ['Reception', 'Bookings and check-in', 'Restricted', 'Daily counts'],
+    ['Clinician', 'Assigned appointments', 'Patient records', 'Own patients'],
+    ['Manager', 'Clinician roster', 'Restricted', 'Clinic reports'],
+    ['Administrator', 'Account access', 'Restricted', 'Staff accounts'],
+  ];
+
+  function openAdd() {
+    setFullName('');
+    setEmail('');
+    setPassword('');
+    setRole('Reception');
+    setDepartment(CLINICS[0]);
+    setError('');
+    setAddOpen(true);
+  }
+
+  async function handleAddStaff(event: FormEvent) {
+    event.preventDefault();
+    if (busy || !fullName.trim() || !email.trim() || password.length < 8)
+      return;
+    if (
+      staffAccounts.some(
+        (entry) => entry.email.toLowerCase() === email.trim().toLowerCase(),
+      )
+    ) {
+      setError('An account already uses this email.');
+      return;
+    }
+    setBusy(true);
+    setError('');
+    const apiRole = {
+      Reception: 'receptionist',
+      Clinician: 'clinician',
+      Manager: 'manager',
+      Administrator: 'admin',
+    } as const;
+    try {
+      await createStaffAccountApi({
+        fullName: fullName.trim(),
+        email: email.trim(),
+        role: apiRole[role],
+        password,
+      });
+      addStaffMember(fullName, email, role, department);
+      setAddOpen(false);
+      setPassword('');
+      setToast('Staff account created.');
+    } catch (cause) {
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : 'Could not create the account.',
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function deactivateStaff() {
+    if (!target || busy) return;
+    setBusy(true);
+    setError('');
+    try {
+      await deactivateStaffAccountApi(target.id);
+      toggleStaffActive(target.id);
+      setTarget(null);
+      setToast('Account deactivated.');
+    } catch (cause) {
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : 'Could not deactivate the account.',
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <WorkspaceShell
+      role="admin"
+      activeView={view}
+      onSelectView={(next) => {
+        setView(next);
+        setSearch('');
+      }}
+      searchValue={search}
+      onSearchChange={setSearch}
+      searchPlaceholder={view === 'staff' ? 'Search staff' : 'Search roles'}
+      glassTheme
+      notificationTitle="Accounts"
+      notificationContent={
+        <p>
+          {staffAccounts.filter((entry) => !entry.active).length} inactive
+          accounts
+        </p>
+      }
+    >
+      {toast && (
+        <div className="cal-toast" role="status">
+          <span>{toast}</span>
+          <button
+            type="button"
+            aria-label="Dismiss notification"
+            onClick={() => setToast('')}
+          >
+            <X size={15} />
+          </button>
+        </div>
+      )}
+      <section className="reception-page management-page">
+        <div className="reception-page-heading">
+          <h1>{view === 'security' ? 'Access Control' : 'Staff Accounts'}</h1>
+          {view === 'staff' ? (
+            <button type="button" className="cal-btn-dark" onClick={openAdd}>
+              <UserPlus size={15} /> Add staff
+            </button>
+          ) : (
+            <span className="management-reference">
+              <ShieldCheck size={14} /> Role reference
+            </span>
+          )}
+        </div>
+        {view === 'staff' ? (
+          <>
+            <div className="management-staff-toolbar">
+              <div
+                className="reception-view-tabs"
+                role="group"
+                aria-label="Account status"
+              >
+                {[
+                  ['all', 'All', staffAccounts.length],
+                  [
+                    'active',
+                    'Active',
+                    staffAccounts.filter((entry) => entry.active).length,
+                  ],
+                  [
+                    'inactive',
+                    'Inactive',
+                    staffAccounts.filter((entry) => !entry.active).length,
+                  ],
+                ].map(([value, label, count]) => (
+                  <button
+                    type="button"
+                    key={value}
+                    aria-pressed={statusFilter === value}
+                    className={statusFilter === value ? 'is-active' : ''}
+                    onClick={() => setStatusFilter(String(value))}
+                  >
+                    {label} <span>{count}</span>
+                  </button>
+                ))}
+              </div>
+              <select
+                className="management-role-filter"
+                aria-label="Filter by role"
+                value={roleFilter}
+                onChange={(event) => setRoleFilter(event.target.value)}
+              >
+                <option value="all">All roles</option>
+                {['Reception', 'Clinician', 'Manager', 'Administrator'].map(
+                  (value) => (
+                    <option key={value}>{value}</option>
+                  ),
+                )}
+              </select>
+            </div>
+            <div className="management-staff-list">
+              {filteredStaff.map((entry) => (
+                <article key={entry.id} className="management-staff-row">
+                  <div className="management-person">
+                    <ClinicalAvatar
+                      portrait={entry.portrait}
+                      initials={entry.initials}
+                      name={entry.fullName}
+                      size={44}
+                    />
+                    <div>
+                      <h2>{entry.fullName}</h2>
+                      <span>{entry.email}</span>
+                    </div>
+                  </div>
+                  <div className="management-staff-role">
+                    <strong>{entry.role}</strong>
+                    <span>{entry.department}</span>
+                  </div>
+                  <span
+                    className={`reception-status ${entry.active ? 'is-completed' : 'is-cancelled'}`}
+                  >
+                    {entry.active ? 'Active' : 'Inactive'}
+                  </span>
+                  <button
+                    type="button"
+                    className="cal-btn-outline"
+                    disabled={!entry.active}
+                    title={
+                      !entry.active
+                        ? 'Reactivation is not connected'
+                        : undefined
+                    }
+                    onClick={() => {
+                      setError('');
+                      setTarget(entry);
+                    }}
+                  >
+                    {entry.active ? 'Deactivate' : 'Reactivate'}
+                  </button>
+                </article>
+              ))}
+            </div>
+            {!filteredStaff.length && (
+              <p className="reception-empty">No matching staff.</p>
+            )}
+          </>
+        ) : (
+          <div className="management-panel management-table-scroll">
+            <table className="management-table management-permissions">
+              <thead>
+                <tr>
+                  <th>Role</th>
+                  <th>Appointments</th>
+                  <th>Clinical records</th>
+                  <th>Reports</th>
+                </tr>
+              </thead>
+              <tbody>
+                {permissions
+                  .filter((row) =>
+                    row[0].toLowerCase().includes(search.toLowerCase()),
+                  )
+                  .map((row) => (
+                    <tr key={row[0]}>
+                      {row.map((cell, index) => (
+                        <td key={index}>
+                          {index === 0 ? (
+                            <strong>{cell}</strong>
+                          ) : cell === 'Restricted' ? (
+                            <span className="management-restricted">
+                              Restricted
+                            </span>
+                          ) : (
+                            cell
+                          )}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+              </tbody>
+            </table>
+            {!permissions.some((row) =>
+              row[0].toLowerCase().includes(search.toLowerCase()),
+            ) && <p className="reception-empty">No matching roles.</p>}
+          </div>
+        )}
+      </section>
+      <ModalDialog
+        open={addOpen}
+        title="Add staff"
+        footer={null}
+        onClose={() => {
+          if (!busy) setAddOpen(false);
+        }}
+      >
+        <form className="reception-detail-stack" onSubmit={handleAddStaff}>
+          <label className="hb-modal-field">
+            Full name
+            <input
+              autoComplete="off"
+              value={fullName}
+              onChange={(event) => setFullName(event.target.value)}
+              required
+            />
+          </label>
+          <label className="hb-modal-field">
+            Email
+            <input
+              type="email"
+              value={email}
+              autoComplete="off"
+              onChange={(event) => setEmail(event.target.value)}
+              required
+            />
+          </label>
+          <label className="hb-modal-field">
+            Initial password
+            <input
+              type="password"
+              value={password}
+              autoComplete="new-password"
+              onChange={(event) => setPassword(event.target.value)}
+              minLength={8}
+              required
+            />
+          </label>
+          <div className="hb-two-col">
+            <label className="hb-modal-field">
+              Role
+              <select
+                value={role}
+                onChange={(event) =>
+                  setRole(event.target.value as StaffAccount['role'])
+                }
+              >
+                {['Reception', 'Clinician', 'Manager', 'Administrator'].map(
+                  (value) => (
+                    <option key={value}>{value}</option>
+                  ),
+                )}
+              </select>
+            </label>
+            <label className="hb-modal-field">
+              Clinic
+              <select
+                value={department}
+                onChange={(event) => setDepartment(event.target.value)}
+              >
+                {CLINICS.map((value) => (
+                  <option key={value}>{value}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+          {error && (
+            <p className="reception-error" role="alert">
+              {error}
+            </p>
+          )}
+          <div className="reception-dialog-actions">
+            <button
+              type="button"
+              className="cal-btn-outline"
+              disabled={busy}
+              onClick={() => setAddOpen(false)}
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="cal-btn-dark"
+              disabled={
+                busy || !fullName.trim() || !email.trim() || password.length < 8
+              }
+            >
+              {busy ? 'Creating…' : 'Create account'}
+            </button>
+          </div>
+        </form>
+      </ModalDialog>
+      <ModalDialog
+        open={Boolean(target)}
+        title="Deactivate account?"
+        footer={null}
+        onClose={() => {
+          if (!busy) setTarget(null);
+        }}
+      >
+        {target && (
+          <div className="reception-detail-stack">
+            <div className="management-confirm-person">
+              <strong>{target.fullName}</strong>
+              <span>{target.email}</span>
+            </div>
+            <p>This account will lose access.</p>
+            {error && (
+              <p role="alert" className="reception-error">
+                {error}
+              </p>
+            )}
+            <div className="reception-dialog-actions">
+              <button
+                type="button"
+                className="cal-btn-outline"
+                disabled={busy}
+                onClick={() => setTarget(null)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="cal-btn-dark"
+                disabled={busy}
+                onClick={deactivateStaff}
+              >
+                {busy ? 'Deactivating…' : 'Deactivate'}
+              </button>
+            </div>
+          </div>
+        )}
+      </ModalDialog>
+    </WorkspaceShell>
+  );
+}

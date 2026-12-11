@@ -47,7 +47,7 @@ export const ROLE_NAV_ITEMS: Record<UserRole, RoleNavItem[]> = {
     { id: 'followups', label: 'Follow-Ups', icon: ClipboardCheck },
   ],
   clinician: [
-    { id: 'schedule', label: 'My Schedule', icon: Calendar },
+    { id: 'schedule', label: 'Calendar', icon: Calendar },
     { id: 'cases', label: 'Patient Cases', icon: FileText },
   ],
   patient: [
@@ -64,14 +64,6 @@ export const ROLE_NAV_ITEMS: Record<UserRole, RoleNavItem[]> = {
     { id: 'staff', label: 'Staff Accounts', icon: Users },
     { id: 'security', label: 'Access Control', icon: Shield },
   ],
-};
-
-const ROLE_SUBTITLES: Record<UserRole, string> = {
-  reception: 'Front Desk Scheduling',
-  clinician: 'Clinician Schedule & Cases',
-  patient: 'Personal Health Portal',
-  manager: 'Practice Overview & Reports',
-  admin: 'Account & Role Governance',
 };
 
 const ALL_ROLES: UserRole[] = ['reception', 'clinician', 'patient', 'manager', 'admin'];
@@ -142,7 +134,7 @@ export function WorkspaceShell({
   }
 
   return (
-    <div className={`mc2-app ${sidebarExpanded ? 'is-expanded' : ''} ${glassTheme ? 'is-glass' : ''} is-${role}`}>
+    <div className={`mc2-app ${sidebarExpanded ? 'is-expanded' : ''} ${glassTheme ? 'is-glass' : ''} is-${role} ${role !== 'patient' ? 'is-staff' : ''}`}>
       <a href="#mc2-main" className="skip-link">
         Skip to main content
       </a>
@@ -329,7 +321,6 @@ export function WorkspaceShell({
       {/* Patients manage their own account; staff retain the existing preview controls. */}
       <ModalDialog
         open={settingsOpen}
-        eyebrow={role === 'patient' || role === 'reception' ? undefined : 'SETTINGS & PERSONA'}
         title={`${activeUser.fullName} (${activeUser.roleLabel})`}
         onClose={() => setSettingsOpen(false)}
       >
@@ -352,7 +343,6 @@ export function WorkspaceShell({
           </>
         ) : (
           <>
-            {role !== 'reception' && <p>Switch between user roles to preview each tailored interface:</p>}
             <div className="mc2-persona-list">
               {ALL_ROLES.map((r) => (
                 <button
@@ -367,7 +357,6 @@ export function WorkspaceShell({
                   <span className="mc2-persona-row__badge">{DEMO_USERS[r].initials}</span>
                   <div>
                     <strong>{DEMO_USERS[r].roleLabel}</strong>
-                    {role !== 'reception' && <span>{ROLE_SUBTITLES[r]}</span>}
                   </div>
                   <ChevronRight size={15} />
                 </button>
@@ -392,7 +381,6 @@ export function WorkspaceShell({
       {/* Notifications Modal */}
       <ModalDialog
         open={notifOpen}
-        eyebrow={role === 'patient' || role === 'reception' ? undefined : 'NOTIFICATIONS'}
         title={notificationTitle}
         className={role === 'patient' ? 'patient-notification-island' : undefined}
         footer={role === 'patient' ? null : undefined}
@@ -411,11 +399,26 @@ export function WorkspaceShell({
       {/* Help Modal */}
       <ModalDialog
         open={helpOpen}
-        eyebrow={role === 'patient' || role === 'reception' ? undefined : 'HELP CENTER'}
-        title={role === 'patient' ? 'Using your patient portal' : 'Schedule Shortcuts'}
+        title={role === 'patient' ? 'Using your patient portal' : 'Help'}
         onClose={() => setHelpOpen(false)}
       >
-        {role === 'patient' ? (
+        {role === 'manager' ? (
+          <>
+            <p>Reports use the selected dates, clinic and clinician.</p>
+            <p>Roster changes show appointments that need rescheduling.</p>
+          </>
+        ) : role === 'admin' ? (
+          <>
+            <p>Create staff accounts and review access before deactivating an account.</p>
+            <p>Account changes require the clinic service. Reactivation is not connected.</p>
+          </>
+        ) : role === 'clinician' ? (
+          <>
+            <p>Open an appointment to record a visit note or complete a checked-in visit.</p>
+            <p>Open a patient case to add records and assign follow-ups.</p>
+            <p>Reception manages bookings and check-in.</p>
+          </>
+        ) : role === 'patient' ? (
           <>
             <p>
               <strong>Book Visit:</strong> Choose your clinic, clinician, date and time,

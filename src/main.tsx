@@ -5,6 +5,7 @@ import './styles/tokens.css';
 import './features/landing/landing.css';
 import './features/auth/auth.css';
 import './styles/clinical.css';
+import './features/auth/auth-glass.css';
 
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';

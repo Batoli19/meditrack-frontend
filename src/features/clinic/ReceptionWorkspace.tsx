@@ -23,7 +23,7 @@ import {
   type ReminderLogEntry,
   type TimeSlot,
 } from './clinicStore';
-import './reception.css';
+import './staff.css';
 
 function formatDate(value: string) {
   return new Date(`${value}T12:00:00`).toLocaleDateString('en-GB', {

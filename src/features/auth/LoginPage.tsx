@@ -6,7 +6,7 @@ import { ModalDialog } from '../../components/ModalDialog';
 import { Link, useRouter } from '../../components/router';
 import { AuthShowcase } from './AuthShowcase';
 import { useAuth } from './AuthContext';
-import { DEMO_USERS, type UserRole } from './authTypes';
+import { type UserRole } from './authTypes';
 
 interface FieldErrors {
   identifier?: string;
@@ -50,6 +50,9 @@ export function LoginPage() {
     if (!identifier.trim()) {
       nextErrors.identifier = 'Enter your email address.';
     }
+    if (identifier.trim() && !identifierRef.current?.validity.valid) {
+      nextErrors.identifier = 'Enter a valid email address.';
+    }
     if (!password) {
       nextErrors.password = 'Enter your password.';
     }
@@ -68,15 +71,8 @@ export function LoginPage() {
     signInPreview({ role: selectedRole, identifier });
   }
 
-  function handleGoogleSignIn() {
-    signInPreview({
-      role: selectedRole,
-      identifier: identifier.trim() || DEMO_USERS[selectedRole].identifier,
-    });
-  }
-
   return (
-    <div className="auth2-shell">
+    <div className="auth2-shell auth-glass">
       <a href="#main-content" className="skip-link">
         Skip to login form
       </a>
@@ -97,7 +93,7 @@ export function LoginPage() {
             <h1 id="login-heading" className="auth2-title">
               Login
             </h1>
-            <p className="auth2-subtitle">Login to your account.</p>
+            <span className="auth2-preview-status">Preview</span>
 
             <div className="auth2-role-bar" role="group" aria-label="Preview workspace role">
               {ROLE_OPTIONS.map((opt) => (
@@ -194,10 +190,10 @@ export function LoginPage() {
               <button
                 type="button"
                 className="auth2-btn-google"
-                onClick={handleGoogleSignIn}
+                disabled
               >
                 <GoogleMark />
-                <span>Log in with Google</span>
+                <span>Google · Not connected</span>
               </button>
             </form>
 
@@ -213,18 +209,12 @@ export function LoginPage() {
 
       <ModalDialog
         open={forgotOpen}
-        eyebrow="PASSWORD RECOVERY"
         title="Reset your password"
         onClose={() => setForgotOpen(false)}
       >
         <p>
-          Patients can verify their identity with clinic reception to reset account access. Clinic
-          staff members should contact their System Administrator.
+          Contact reception for patient account access, or your administrator for staff access.
         </p>
-        <div className="auth-modal-note">
-          <strong>Account security rule:</strong> Five incorrect password attempts lock an account
-          for 15 minutes once connected to the authentication service.
-        </div>
       </ModalDialog>
     </div>
   );

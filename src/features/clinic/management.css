@@ -1,0 +1,424 @@
+.management-page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+.management-page .reception-page-heading {
+  margin-bottom: 0;
+}
+.management-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 14px;
+}
+.management-field {
+  display: grid;
+  gap: 8px;
+  font-size: 11px;
+  color: #73617e;
+  min-width: 0;
+}
+.management-field input,
+.management-field select,
+.management-role-filter {
+  min-height: 40px;
+  max-width: 100%;
+  border: 1px solid #ffffffd4;
+  border-radius: 12px;
+  background: #ffffff40;
+  padding: 10px 12px;
+  color: #584662;
+  font: inherit;
+  font-size: 12px;
+}
+.management-filters .management-field:nth-child(-n + 2) {
+  flex: 1;
+  min-width: 175px;
+}
+.management-clear {
+  border: 0;
+  background: transparent;
+  color: #705d7d;
+  font-size: 12px;
+  padding: 12px 8px;
+}
+.management-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 17px;
+}
+.management-stat {
+  padding: 22px;
+  border: 1px solid #ffffffe0;
+  border-radius: 22px;
+  background: linear-gradient(
+    130deg,
+    #ffffff7d,
+    #ffffff26 55%,
+    var(--status-tint)
+  );
+  box-shadow:
+    inset 0 1px 0 #fff,
+    0 10px 30px #6c5d7610;
+  backdrop-filter: blur(26px) saturate(145%);
+}
+.management-stat > span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #6b5877;
+  font-size: 12px;
+}
+.management-stat i {
+  height: 7px;
+  width: 7px;
+  border-radius: 50%;
+  background: var(--status-accent);
+}
+.management-stat > strong {
+  display: block;
+  margin-top: 20px;
+  font-size: 38px;
+  font-weight: 500;
+  letter-spacing: -0.055em;
+  color: #44344e;
+}
+.management-overview-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 22px;
+}
+.management-panel {
+  padding: 25px;
+  border: 1px solid #ffffffd9;
+  border-radius: 23px;
+  background: linear-gradient(125deg, #ffffff5c, #ffffff20);
+  box-shadow: inset 0 1px 0 #fff;
+  backdrop-filter: blur(25px) saturate(140%);
+  min-width: 0;
+}
+.management-panel h2 {
+  color: #4b3b58;
+  font-weight: 500;
+  font-size: 18px;
+  letter-spacing: -0.03em;
+  margin: 0 0 25px;
+}
+.management-panel-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+  flex-wrap: wrap;
+}
+.management-panel-heading > span {
+  color: #7b6686;
+  font-size: 12px;
+}
+.management-status-chart {
+  display: grid;
+  gap: 25px;
+}
+.management-status-row > div:first-child {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+  color: #715d7e;
+  margin-bottom: 10px;
+}
+.management-status-row strong {
+  color: #54405f;
+  font-weight: 500;
+}
+.management-status-track {
+  height: 8px;
+  border-radius: 20px;
+  background: #ffffff70;
+  overflow: hidden;
+}
+.management-status-track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--status-accent);
+  transition: width 300ms ease;
+}
+.management-load-list {
+  display: grid;
+}
+.management-load-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 0;
+  border-bottom: 1px solid #ffffffa0;
+}
+.management-load-row:first-child {
+  padding-top: 0;
+}
+.management-load-row:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.management-load-row > div {
+  flex: 1;
+}
+.management-load-row strong {
+  display: block;
+  color: #54405f;
+  font-size: 13px;
+  font-weight: 500;
+}
+.management-load-row span {
+  display: block;
+  margin-top: 5px;
+  color: #7c6787;
+  font-size: 11px;
+}
+.management-load-row b {
+  font-size: 19px;
+  font-weight: 500;
+  color: #574564;
+}
+.management-table-scroll {
+  overflow-x: auto;
+  max-width: 100%;
+}
+.management-table {
+  width: 100%;
+  border-collapse: collapse;
+  white-space: nowrap;
+}
+.management-table th {
+  text-align: left;
+  padding: 12px 15px 18px;
+  color: #7a6485;
+  font-size: 11px;
+  font-weight: 500;
+  border-bottom: 1px solid #ffffffc7;
+}
+.management-table td {
+  padding: 22px 15px;
+  color: #5b4667;
+  font-size: 13px;
+  border-bottom: 1px solid #ffffffa3;
+}
+.management-table tr:last-child td {
+  border-bottom: 0;
+}
+.management-table th:first-child,
+.management-table td:first-child {
+  padding-left: 0;
+}
+.management-table strong {
+  font-weight: 500;
+}
+.management-roster-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+.management-roster-card {
+  padding: 25px;
+  border: 1px solid #ffffffd9;
+  border-top: 2px solid var(--status-accent);
+  border-radius: 23px;
+  background: linear-gradient(130deg, #ffffff70, #ffffff20);
+  backdrop-filter: blur(24px);
+  box-shadow: inset 0 1px 0 #fff;
+  transition:
+    transform 350ms cubic-bezier(0.2, 1.3, 0.4, 1),
+    box-shadow 250ms;
+}
+.management-roster-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 14px 28px #705d7c15;
+}
+.management-person {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+.management-person > div {
+  min-width: 0;
+}
+.management-person h2 {
+  margin: 0;
+  color: #4b3858;
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: -0.025em;
+}
+.management-person span {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+  color: #796485;
+  overflow-wrap: anywhere;
+}
+.management-roster-meta {
+  display: flex;
+  gap: 16px;
+  margin: 22px 0;
+  font-size: 12px;
+  color: #776281;
+}
+.management-alert {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 12px;
+  color: #975848;
+  margin-top: 17px;
+}
+.management-alert svg {
+  flex-shrink: 0;
+}
+.management-staff-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  flex-wrap: wrap;
+}
+.management-staff-toolbar .reception-view-tabs button > span {
+  margin-left: 5px;
+  opacity: 0.7;
+}
+.management-staff-list {
+  display: grid;
+  gap: 12px;
+}
+.management-staff-row {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  border: 1px solid #ffffffd6;
+  border-radius: 19px;
+  background: linear-gradient(125deg, #ffffff65, #ffffff23);
+  padding: 22px;
+  backdrop-filter: blur(20px);
+  transition:
+    background 180ms,
+    transform 250ms;
+}
+.management-staff-row:hover {
+  background: #ffffff75;
+}
+.management-staff-row .management-person {
+  flex: 1.2;
+  min-width: 180px;
+}
+.management-staff-row .management-person h2 {
+  font-size: 14px;
+}
+.management-staff-role {
+  flex: 1;
+  min-width: 140px;
+}
+.management-staff-role strong {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  color: #5a4566;
+}
+.management-staff-role span {
+  display: block;
+  font-size: 11px;
+  color: #806a8a;
+  margin-top: 6px;
+}
+.management-reference {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #786182;
+  font-size: 12px;
+}
+.management-restricted {
+  font-size: 11px;
+  color: #846172;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: #edcfdf60;
+}
+.management-confirm-person strong {
+  display: block;
+  font-size: 16px;
+  font-weight: 500;
+  color: #554060;
+}
+.management-confirm-person span {
+  display: block;
+  color: #7e6888;
+  font-size: 13px;
+  margin-top: 7px;
+}
+@media (max-width: 1100px) {
+  .management-staff-row {
+    flex-wrap: wrap;
+    gap: 15px;
+  }
+  .management-staff-row .management-person {
+    min-width: 250px;
+  }
+  .management-overview-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 680px) {
+  .management-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .management-stat {
+    padding: 18px;
+  }
+  .management-stat strong {
+    font-size: 32px;
+  }
+  .management-stat > span {
+    font-size: 11px;
+  }
+  .management-roster-grid {
+    grid-template-columns: 1fr;
+  }
+  .management-roster-card,
+  .management-panel {
+    padding: 20px;
+  }
+  .management-filters .management-field {
+    flex: 1;
+    min-width: 120px;
+  }
+  .management-filters .management-field:nth-child(-n + 2) {
+    min-width: 100%;
+  }
+  .management-staff-row {
+    padding: 18px;
+  }
+  .management-staff-row .management-person {
+    min-width: 100%;
+  }
+  .management-staff-role {
+    margin-left: 58px;
+  }
+  .management-staff-row > button {
+    margin-left: 58px;
+  }
+  .management-reference {
+    font-size: 11px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .management-roster-card,
+  .management-status-track span,
+  .management-staff-row {
+    transition: none;
+  }
+  .management-roster-card:hover {
+    transform: none;
+  }
+}

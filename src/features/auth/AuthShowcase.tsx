@@ -14,11 +14,6 @@ export function AuthShowcase() {
         <div className="auth2-hero__brand">
           <CapsuleLogoMark variant="light" />
         </div>
-        <p className="auth2-hero__tagline">
-          Empowering Healthcare, One Click at a Time:
-          <br />
-          Your Health, Your Records, Your Control.
-        </p>
       </div>
     </section>
   );

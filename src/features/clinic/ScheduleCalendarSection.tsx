@@ -131,6 +131,7 @@ interface ScheduleCalendarSectionProps {
   searchQuery?: string;
   showRequestDrawer?: boolean;
   embedded?: boolean;
+  onOpenAppointment?: (appointment: ClinicAppointment) => void;
 }
 
 export function ScheduleCalendarSection({
@@ -138,9 +139,12 @@ export function ScheduleCalendarSection({
   defaultAxis = 'weekdays',
   searchQuery = '',
   embedded = false,
+  onOpenAppointment,
 }: ScheduleCalendarSectionProps) {
   const isReception = role === 'reception';
-  const today = isReception ? dateKey(new Date()) : TODAY_ISO;
+  const isClinician = role === 'clinician';
+  const usesGlassCalendar = isReception || isClinician;
+  const today = usesGlassCalendar ? dateKey(new Date()) : TODAY_ISO;
   const {
     doctors,
     patients,
@@ -151,7 +155,6 @@ export function ScheduleCalendarSection({
     removeAppointment,
     updateAppointmentStatus,
     approveRequest,
-    saveClinicalNote,
     logReminder,
     registerQuickPatient,
   } = useClinicStore();
@@ -188,7 +191,6 @@ export function ScheduleCalendarSection({
     dx: 0,
     dy: -120,
   });
-  const [noteDraft, setNoteDraft] = useState('');
   const [sentReminders, setSentReminders] = useState<Record<string, string[]>>(
     {},
   );
@@ -260,7 +262,7 @@ export function ScheduleCalendarSection({
   const calendarDoctors = doctors.filter(
     (doctor) => doctorFilter === 'all' || doctor.id === doctorFilter,
   );
-  const calendarWeek = isReception
+  const calendarWeek = usesGlassCalendar
     ? weekDates(selectedDate).map((iso) => ({
         iso,
         short: displayDate(iso, { weekday: 'short' }),
@@ -278,7 +280,7 @@ export function ScheduleCalendarSection({
   });
   const gridColumns =
     axisMode === 'weekdays'
-      ? `60px repeat(${calendarWeek.length}, minmax(${isReception ? 190 : 156}px, 1fr))`
+      ? `60px repeat(${calendarWeek.length}, minmax(${usesGlassCalendar ? 190 : 156}px, 1fr))`
       : `60px repeat(${calendarDoctors.length}, minmax(${isReception ? 230 : 175}px, 1fr))`;
 
   function navigateCalendar(direction: number) {
@@ -294,6 +296,10 @@ export function ScheduleCalendarSection({
   }
 
   function openAptFromCard(apt: ClinicAppointment, el: HTMLElement | null) {
+    if (onOpenAppointment) {
+      onOpenAppointment(apt);
+      return;
+    }
     setEditingAppointment(false);
     setMoveDate(apt.date);
     setMoveSlot(apt.timeSlot);
@@ -307,7 +313,6 @@ export function ScheduleCalendarSection({
     }
     setGenieClosing(false);
     setSelectedApt(apt);
-    setNoteDraft(apt.clinicalDiagnosis ?? '');
   }
 
   function closeGenieModal() {
@@ -347,7 +352,7 @@ export function ScheduleCalendarSection({
     prefillDate: string,
     prefillSlot: TimeSlot,
   ) {
-    if (role === 'manager') return;
+    if (role === 'manager' || isClinician) return;
     setDoctorId(prefillDoctorId);
     setBookDate(prefillDate);
     setBookSlot(
@@ -372,6 +377,7 @@ export function ScheduleCalendarSection({
   }
 
   function handleCellDragOver(e: DragEvent<HTMLDivElement>, cellKey: string) {
+    if (isClinician) return;
     e.preventDefault();
     e.dataTransfer.dropEffect = 'move';
     if (dragOverKey !== cellKey) setDragOverKey(cellKey);
@@ -389,6 +395,7 @@ export function ScheduleCalendarSection({
   ) {
     e.preventDefault();
     e.stopPropagation();
+    if (isClinician) return;
     const aptId =
       e.dataTransfer.getData('application/x-meditrack-apt') ||
       e.dataTransfer.getData('text/plain') ||
@@ -470,7 +477,7 @@ export function ScheduleCalendarSection({
     return (
       <div
         key={apt.id}
-        draggable={!embedded && axisMode !== 'month'}
+        draggable={!embedded && !isClinician && axisMode !== 'month'}
         onDragStart={(e) => handleDragStart(e, apt.id)}
         onDragEnd={() => {
           dragAptIdRef.current = null;
@@ -496,12 +503,12 @@ export function ScheduleCalendarSection({
           <div className="cal-ev__lines">
             <strong>{apt.patientName}</strong>
             <span>
-              {isReception
+              {usesGlassCalendar
                 ? `${short24h(apt.timeSlot)} · ${apt.visitType}`
                 : `${apt.visitType} · ${short24h(apt.timeSlot)}`}
             </span>
           </div>
-          {!embedded && (
+          {!embedded && !isClinician && (
             <GripVertical
               size={13}
               className="cal-ev__grip"
@@ -552,40 +559,42 @@ export function ScheduleCalendarSection({
 
   return (
     <div className="cal-shell">
-      {isReception ? (
+      {usesGlassCalendar ? (
         <div className="reception-calendar-toolbar">
           <div className="cal-header">
             <h1 className="cal-title">Calendar</h1>
-            <div className="cal-header-actions">
-              <button
-                type="button"
-                className="cal-btn-outline"
-                onClick={() => setDirectoryOpen(true)}
-              >
-                <Users size={16} /> Patients
-              </button>
-              <button
-                type="button"
-                className="cal-btn-outline"
-                onClick={() => setRequestsOpen(true)}
-              >
-                <Inbox size={16} /> Requests{' '}
-                <span className="reception-count">{pendingQueue.length}</span>
-              </button>
-              <button
-                type="button"
-                className="cal-btn-dark"
-                onClick={() =>
-                  openAddForSlot(
-                    doctorFilter === 'all' ? doctors[0].id : doctorFilter,
-                    selectedDate,
-                    '09:00 AM',
-                  )
-                }
-              >
-                <Plus size={16} /> New appointment
-              </button>
-            </div>
+            {isReception && (
+              <div className="cal-header-actions">
+                <button
+                  type="button"
+                  className="cal-btn-outline"
+                  onClick={() => setDirectoryOpen(true)}
+                >
+                  <Users size={16} /> Patients
+                </button>
+                <button
+                  type="button"
+                  className="cal-btn-outline"
+                  onClick={() => setRequestsOpen(true)}
+                >
+                  <Inbox size={16} /> Requests{' '}
+                  <span className="reception-count">{pendingQueue.length}</span>
+                </button>
+                <button
+                  type="button"
+                  className="cal-btn-dark"
+                  onClick={() =>
+                    openAddForSlot(
+                      doctorFilter === 'all' ? doctors[0].id : doctorFilter,
+                      selectedDate,
+                      '09:00 AM',
+                    )
+                  }
+                >
+                  <Plus size={16} /> New appointment
+                </button>
+              </div>
+            )}
           </div>
           <div className="reception-calendar-navigation">
             <div className="reception-date-controls">
@@ -649,18 +658,20 @@ export function ScheduleCalendarSection({
             </div>
           </div>
           <div className="reception-calendar-filters">
-            <select
-              aria-label="Filter by clinician"
-              value={doctorFilter}
-              onChange={(event) => setDoctorFilter(event.target.value)}
-            >
-              <option value="all">All clinicians</option>
-              {doctors.map((doctor) => (
-                <option key={doctor.id} value={doctor.id}>
-                  {doctor.name}
-                </option>
-              ))}
-            </select>
+            {isReception && (
+              <select
+                aria-label="Filter by clinician"
+                value={doctorFilter}
+                onChange={(event) => setDoctorFilter(event.target.value)}
+              >
+                <option value="all">All clinicians</option>
+                {doctors.map((doctor) => (
+                  <option key={doctor.id} value={doctor.id}>
+                    {doctor.name}
+                  </option>
+                ))}
+              </select>
+            )}
             <select
               aria-label="Filter by clinic"
               value={clinicFilter}
@@ -726,15 +737,7 @@ export function ScheduleCalendarSection({
           {/* Top Header Row — Exact AI Manager Calendar & Booking */}
           <div className="cal-header">
             <h1 className="cal-title">
-              {role === 'clinician' ? (
-                <>
-                  My Schedule <span>&amp; Visits</span>
-                </>
-              ) : (
-                <>
-                  Calendar <span>&amp; Booking</span>
-                </>
-              )}
+              Calendar <span>&amp; Booking</span>
             </h1>
 
             <div className="cal-header-actions">
@@ -854,20 +857,24 @@ export function ScheduleCalendarSection({
                     >
                       {Number(date.slice(-2))}
                     </button>
-                    <button
-                      type="button"
-                      className="reception-day-add"
-                      aria-label={`New appointment on ${displayDate(date)}`}
-                      onClick={() =>
-                        openAddForSlot(
-                          doctorFilter === 'all' ? doctors[0].id : doctorFilter,
-                          date,
-                          '09:00 AM',
-                        )
-                      }
-                    >
-                      <Plus size={14} />
-                    </button>
+                    {!isClinician && (
+                      <button
+                        type="button"
+                        className="reception-day-add"
+                        aria-label={`New appointment on ${displayDate(date)}`}
+                        onClick={() =>
+                          openAddForSlot(
+                            doctorFilter === 'all'
+                              ? doctors[0].id
+                              : doctorFilter,
+                            date,
+                            '09:00 AM',
+                          )
+                        }
+                      >
+                        <Plus size={14} />
+                      </button>
+                    )}
                   </div>
                   <div className="cal-ev-stack">
                     {dayAppointments.slice(0, 3).map(renderEventCard)}
@@ -981,12 +988,17 @@ export function ScheduleCalendarSection({
                                 }
                               }}
                             >
-                              {!isReception && row.showNowLine && d.isToday && (
-                                <div className="cal-red-now" aria-hidden="true">
-                                  <span className="cal-red-dot" />
-                                  <span className="cal-red-bar" />
-                                </div>
-                              )}
+                              {!usesGlassCalendar &&
+                                row.showNowLine &&
+                                d.isToday && (
+                                  <div
+                                    className="cal-red-now"
+                                    aria-hidden="true"
+                                  >
+                                    <span className="cal-red-dot" />
+                                    <span className="cal-red-bar" />
+                                  </div>
+                                )}
 
                               {cellApts.length > 0 ? (
                                 <div className="cal-ev-stack">
@@ -1545,29 +1557,6 @@ export function ScheduleCalendarSection({
                 </button>
               </div>
             </div>
-
-            {role === 'clinician' && (
-              <div className="mc2-genie-notes">
-                <label htmlFor="genie-diag">Confidential Diagnosis Notes</label>
-                <textarea
-                  id="genie-diag"
-                  rows={2}
-                  value={noteDraft}
-                  onChange={(e) => setNoteDraft(e.target.value)}
-                  placeholder="Clinician-only medical notes..."
-                />
-                <button
-                  type="button"
-                  className="cal-btn-dark"
-                  onClick={() => {
-                    saveClinicalNote(selectedApt.id, noteDraft);
-                    setToast({ type: 'info', text: 'Saved clinician note.' });
-                  }}
-                >
-                  Save Note
-                </button>
-              </div>
-            )}
 
             <div className="mc2-genie-foot">
               <div className="mc2-genie-foot__left">
