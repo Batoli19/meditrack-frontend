@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { calendarDays, dateKey, shiftMonth } from './patientDates';
+import { calendarDays, dateKey, shiftMonth } from '../clinic/calendarDates';
 
 interface AppointmentCalendarProps {
   value: string;

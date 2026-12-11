@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { Icon } from './Icons';
 
 interface ModalDialogProps {
@@ -21,19 +21,20 @@ export function ModalDialog({
   footer,
 }: ModalDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
   const triggerRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     const el = dialogRef.current;
-    if (!el) return;
+    if (!el || !open) return;
 
-    if (open && !el.open) {
-      triggerRef.current = document.activeElement as HTMLElement | null;
-      el.showModal();
-    } else if (!open && el.open) {
-      el.close();
+    triggerRef.current = document.activeElement as HTMLElement | null;
+    if (!el.open) el.showModal();
+
+    return () => {
+      if (el.open) el.close();
       triggerRef.current?.focus();
-    }
+    };
   }, [open]);
 
   if (!open) return null;
@@ -42,7 +43,7 @@ export function ModalDialog({
     <dialog
       ref={dialogRef}
       className={`modal-dialog ${className ?? ''}`}
-      aria-labelledby="modal-dialog-title"
+      aria-labelledby={titleId}
       onCancel={(e) => {
         e.preventDefault();
         onClose();
@@ -67,7 +68,7 @@ export function ModalDialog({
             <Icon name="close" size={16} />
           </button>
         </div>
-        <h2 id="modal-dialog-title" className="modal-dialog__title">
+        <h2 id={titleId} className="modal-dialog__title">
           {title}
         </h2>
         <div className="modal-dialog__content">{children}</div>

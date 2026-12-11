@@ -8,10 +8,8 @@ import {
   CalendarPlus,
   ChevronRight,
   ClipboardCheck,
-  Clock,
   FileText,
   HelpCircle,
-  Inbox,
   LayoutDashboard,
   LogOut,
   Mail,
@@ -43,11 +41,9 @@ export interface RoleNavItem {
 export const ROLE_NAV_ITEMS: Record<UserRole, RoleNavItem[]> = {
   reception: [
     { id: 'schedule', label: 'Calendar & Booking', icon: Calendar },
-    { id: 'appointments', label: 'Appointments', icon: Clock },
-    { id: 'requests', label: 'Pending Requests', icon: Inbox },
-    { id: 'patients', label: 'Patients', icon: Users },
+    { id: 'checkins', label: 'Check-ins', icon: UserCheck },
     { id: 'contacted', label: 'People Contacted', icon: PhoneCall },
-    { id: 'emails', label: 'Emails Sent', icon: Mail },
+    { id: 'emails', label: 'Emails', icon: Mail },
     { id: 'followups', label: 'Follow-Ups', icon: ClipboardCheck },
   ],
   clinician: [
@@ -146,7 +142,7 @@ export function WorkspaceShell({
   }
 
   return (
-    <div className={`mc2-app ${sidebarExpanded ? 'is-expanded' : ''} ${glassTheme ? 'is-glass' : ''} ${role === 'patient' ? 'is-patient' : ''}`}>
+    <div className={`mc2-app ${sidebarExpanded ? 'is-expanded' : ''} ${glassTheme ? 'is-glass' : ''} is-${role}`}>
       <a href="#mc2-main" className="skip-link">
         Skip to main content
       </a>
@@ -333,7 +329,7 @@ export function WorkspaceShell({
       {/* Patients manage their own account; staff retain the existing preview controls. */}
       <ModalDialog
         open={settingsOpen}
-        eyebrow={role === 'patient' ? undefined : 'SETTINGS & PERSONA'}
+        eyebrow={role === 'patient' || role === 'reception' ? undefined : 'SETTINGS & PERSONA'}
         title={`${activeUser.fullName} (${activeUser.roleLabel})`}
         onClose={() => setSettingsOpen(false)}
       >
@@ -356,7 +352,7 @@ export function WorkspaceShell({
           </>
         ) : (
           <>
-            <p>Switch between user roles to preview each tailored interface:</p>
+            {role !== 'reception' && <p>Switch between user roles to preview each tailored interface:</p>}
             <div className="mc2-persona-list">
               {ALL_ROLES.map((r) => (
                 <button
@@ -371,7 +367,7 @@ export function WorkspaceShell({
                   <span className="mc2-persona-row__badge">{DEMO_USERS[r].initials}</span>
                   <div>
                     <strong>{DEMO_USERS[r].roleLabel}</strong>
-                    <span>{ROLE_SUBTITLES[r]}</span>
+                    {role !== 'reception' && <span>{ROLE_SUBTITLES[r]}</span>}
                   </div>
                   <ChevronRight size={15} />
                 </button>
@@ -396,7 +392,7 @@ export function WorkspaceShell({
       {/* Notifications Modal */}
       <ModalDialog
         open={notifOpen}
-        eyebrow={role === 'patient' ? undefined : 'NOTIFICATIONS'}
+        eyebrow={role === 'patient' || role === 'reception' ? undefined : 'NOTIFICATIONS'}
         title={notificationTitle}
         className={role === 'patient' ? 'patient-notification-island' : undefined}
         footer={role === 'patient' ? null : undefined}
@@ -415,7 +411,7 @@ export function WorkspaceShell({
       {/* Help Modal */}
       <ModalDialog
         open={helpOpen}
-        eyebrow={role === 'patient' ? undefined : 'HELP CENTER'}
+        eyebrow={role === 'patient' || role === 'reception' ? undefined : 'HELP CENTER'}
         title={role === 'patient' ? 'Using your patient portal' : 'Schedule Shortcuts'}
         onClose={() => setHelpOpen(false)}
       >

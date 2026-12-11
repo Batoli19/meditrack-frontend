@@ -28,6 +28,16 @@ export function calendarDays(month: string): (string | null)[] {
   return cells;
 }
 
+export function weekDates(date: string) {
+  const monday = new Date(`${date}T12:00:00`);
+  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+  return Array.from({ length: 7 }, (_, index) => {
+    const day = new Date(monday);
+    day.setDate(day.getDate() + index);
+    return dateKey(day);
+  });
+}
+
 export function isFutureSlot(date: string, time: string, now: Date) {
   const match = /^(\d{2}):(\d{2}) (AM|PM)$/.exec(time);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !match) return false;

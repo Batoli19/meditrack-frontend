@@ -26,7 +26,7 @@ import {
   type TimeSlot,
 } from '../clinic/clinicStore';
 import { AppointmentCalendar } from './AppointmentCalendar';
-import { dateKey, isFutureSlot } from './patientDates';
+import { dateKey, isFutureSlot } from '../clinic/calendarDates';
 import './patient.css';
 
 const CANCEL_REASONS = [

@@ -5,7 +5,8 @@ import {
   dateKey,
   isFutureSlot,
   shiftMonth,
-} from '../src/features/patient/patientDates.ts';
+  weekDates,
+} from '../src/features/clinic/calendarDates.ts';
 
 test('calendar covers complete months with Monday-first alignment', () => {
   const february = calendarDays('2028-02-01');
@@ -23,6 +24,19 @@ test('month navigation crosses years without skipping short months', () => {
   assert.equal(shiftMonth('2026-12-31', 1), '2027-01-01');
   assert.equal(shiftMonth('2027-01-31', 1), '2027-02-01');
   assert.equal(shiftMonth('2027-01-01', -1), '2026-12-01');
+});
+
+test('schedule weeks include every day across month and year boundaries', () => {
+  assert.deepEqual(weekDates('2027-01-01'), [
+    '2026-12-28',
+    '2026-12-29',
+    '2026-12-30',
+    '2026-12-31',
+    '2027-01-01',
+    '2027-01-02',
+    '2027-01-03',
+  ]);
+  assert.equal(weekDates('2026-12-13')[0], '2026-12-07');
 });
 
 test('date keys use local calendar dates', () => {

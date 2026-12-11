@@ -137,7 +137,7 @@ export interface ReminderLogEntry {
   contactTarget: string;
   subject: string;
   channel: 'SMS' | 'Email' | 'Call';
-  status: 'Delivered' | 'Answered' | 'Sent';
+  status: 'Delivered' | 'Answered' | 'Sent' | 'Logged';
   sentAt: string;
 }
 
@@ -1081,7 +1081,7 @@ export function ClinicStoreProvider({ children }: { children: ReactNode }) {
         contactTarget: target,
         subject,
         channel,
-        status: channel === 'Call' ? 'Answered' : 'Delivered',
+        status: 'Logged',
         sentAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       },
       ...prev,
