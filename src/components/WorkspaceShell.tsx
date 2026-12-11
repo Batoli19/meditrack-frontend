@@ -55,7 +55,7 @@ export const ROLE_NAV_ITEMS: Record<UserRole, RoleNavItem[]> = {
     { id: 'cases', label: 'Patient Cases', icon: FileText },
   ],
   patient: [
-    { id: 'my-overview', label: 'My Visits', icon: Calendar },
+    { id: 'my-overview', label: 'Overview', icon: LayoutDashboard },
     { id: 'book', label: 'Book Visit', icon: CalendarPlus },
     { id: 'profile', label: 'Profile & Alerts', icon: UserCheck },
   ],
@@ -89,6 +89,8 @@ interface WorkspaceShellProps {
   searchPlaceholder?: string;
   pendingCount?: number;
   glassTheme?: boolean;
+  notificationTitle?: string;
+  notificationContent?: ReactNode;
   children: ReactNode;
 }
 
@@ -101,6 +103,8 @@ export function WorkspaceShell({
   searchPlaceholder = 'Search schedule, patient, or clinician...',
   pendingCount = 0,
   glassTheme = false,
+  notificationTitle = 'Clinic Activity',
+  notificationContent,
   children,
 }: WorkspaceShellProps) {
   const { user, switchRolePreview, signOut } = useAuth();
@@ -142,7 +146,7 @@ export function WorkspaceShell({
   }
 
   return (
-    <div className={`mc2-app ${sidebarExpanded ? 'is-expanded' : ''} ${glassTheme ? 'is-glass' : ''}`}>
+    <div className={`mc2-app ${sidebarExpanded ? 'is-expanded' : ''} ${glassTheme ? 'is-glass' : ''} ${role === 'patient' ? 'is-patient' : ''}`}>
       <a href="#mc2-main" className="skip-link">
         Skip to main content
       </a>
@@ -229,7 +233,7 @@ export function WorkspaceShell({
           <button
             type="button"
             className="mc2-nav-btn"
-            title="Settings & Switch Persona"
+            title={role === 'patient' ? 'Account settings' : 'Settings & Switch Persona'}
             onClick={() => setSettingsOpen(true)}
           >
             <Settings size={18} strokeWidth={1.85} />
@@ -310,8 +314,10 @@ export function WorkspaceShell({
             <button
               type="button"
               className="mc2-initials-btn"
-              aria-label={`${activeUser.initials} — Settings & Switch Persona`}
-              title={`${activeUser.fullName} (${activeUser.roleLabel}) — click to switch persona or sign out`}
+              aria-label={`${activeUser.initials} — ${role === 'patient' ? 'Account settings' : 'Settings & Switch Persona'}`}
+              title={role === 'patient'
+                ? `${activeUser.fullName} — Account settings`
+                : `${activeUser.fullName} (${activeUser.roleLabel}) — click to switch persona or sign out`}
               onClick={() => setSettingsOpen(true)}
             >
               {activeUser.initials}
@@ -324,35 +330,55 @@ export function WorkspaceShell({
         </main>
       </div>
 
-      {/* Settings & Persona Switcher Modal */}
+      {/* Patients manage their own account; staff retain the existing preview controls. */}
       <ModalDialog
         open={settingsOpen}
-        eyebrow="SETTINGS & PERSONA"
+        eyebrow={role === 'patient' ? undefined : 'SETTINGS & PERSONA'}
         title={`${activeUser.fullName} (${activeUser.roleLabel})`}
         onClose={() => setSettingsOpen(false)}
       >
-        <p>Switch between user roles to preview each tailored interface:</p>
-
-        <div className="mc2-persona-list">
-          {ALL_ROLES.map((r) => (
+        {role === 'patient' ? (
+          <>
             <button
-              key={r}
               type="button"
-              className={`mc2-persona-row ${r === role ? 'is-active' : ''}`}
+              className="mc2-persona-row"
               onClick={() => {
                 setSettingsOpen(false);
-                switchRolePreview(r);
+                handleNav('profile');
               }}
             >
-              <span className="mc2-persona-row__badge">{DEMO_USERS[r].initials}</span>
+              <UserCheck size={22} aria-hidden="true" />
               <div>
-                <strong>{DEMO_USERS[r].roleLabel}</strong>
-                <span>{ROLE_SUBTITLES[r]}</span>
+                <strong>Profile &amp; Alerts</strong>
               </div>
-              <ChevronRight size={15} />
+              <ChevronRight size={15} aria-hidden="true" />
             </button>
-          ))}
-        </div>
+          </>
+        ) : (
+          <>
+            <p>Switch between user roles to preview each tailored interface:</p>
+            <div className="mc2-persona-list">
+              {ALL_ROLES.map((r) => (
+                <button
+                  key={r}
+                  type="button"
+                  className={`mc2-persona-row ${r === role ? 'is-active' : ''}`}
+                  onClick={() => {
+                    setSettingsOpen(false);
+                    switchRolePreview(r);
+                  }}
+                >
+                  <span className="mc2-persona-row__badge">{DEMO_USERS[r].initials}</span>
+                  <div>
+                    <strong>{DEMO_USERS[r].roleLabel}</strong>
+                    <span>{ROLE_SUBTITLES[r]}</span>
+                  </div>
+                  <ChevronRight size={15} />
+                </button>
+              ))}
+            </div>
+          </>
+        )}
 
         <button
           type="button"
@@ -370,37 +396,60 @@ export function WorkspaceShell({
       {/* Notifications Modal */}
       <ModalDialog
         open={notifOpen}
-        eyebrow="NOTIFICATIONS"
-        title="Clinic Activity"
+        eyebrow={role === 'patient' ? undefined : 'NOTIFICATIONS'}
+        title={notificationTitle}
+        className={role === 'patient' ? 'patient-notification-island' : undefined}
+        footer={role === 'patient' ? null : undefined}
         onClose={() => setNotifOpen(false)}
       >
-        <p>
-          Signed in as <strong>{activeUser.roleLabel}</strong>.{' '}
-          {pendingCount > 0
-            ? `${pendingCount} pending appointment request${pendingCount === 1 ? '' : 's'} in the queue.`
-            : 'All scheduled appointments are up to date.'}
-        </p>
+        {notificationContent ?? (
+          <p>
+            Signed in as <strong>{activeUser.roleLabel}</strong>.{' '}
+            {pendingCount > 0
+              ? `${pendingCount} pending appointment request${pendingCount === 1 ? '' : 's'} in the queue.`
+              : 'All scheduled appointments are up to date.'}
+          </p>
+        )}
       </ModalDialog>
 
       {/* Help Modal */}
       <ModalDialog
         open={helpOpen}
-        eyebrow="HELP CENTER"
-        title="Schedule Shortcuts"
+        eyebrow={role === 'patient' ? undefined : 'HELP CENTER'}
+        title={role === 'patient' ? 'Using your patient portal' : 'Schedule Shortcuts'}
         onClose={() => setHelpOpen(false)}
       >
-        <p>
-          <strong>Drag & Drop:</strong> Drag any appointment block to another time slot or doctor
-          column to reschedule immediately.
-        </p>
-        <p>
-          <strong>Click Empty Slot:</strong> Click any open cell on the calendar to schedule a new
-          appointment directly into that time.
-        </p>
-        <p>
-          <strong>Click or Remove:</strong> Click a block to inspect details, update status, or
-          remove it from the calendar.
-        </p>
+        {role === 'patient' ? (
+          <>
+            <p>
+              <strong>Book Visit:</strong> Choose your clinic, clinician, date and time,
+              review the details, then confirm your request. Reception confirms the appointment.
+            </p>
+            <p>
+              <strong>Overview:</strong> Find your upcoming visits and pending requests.
+              Use Reschedule to change a visit's date or time, or cancel it.
+            </p>
+            <p>
+              <strong>Profile &amp; Alerts:</strong> Update your contact details and choose
+              dashboard or email reminders.
+            </p>
+          </>
+        ) : (
+          <>
+            <p>
+              <strong>Drag &amp; Drop:</strong> Drag any appointment block to another time
+              slot or doctor column to reschedule immediately.
+            </p>
+            <p>
+              <strong>Click Empty Slot:</strong> Click any open cell on the calendar to
+              schedule a new appointment directly into that time.
+            </p>
+            <p>
+              <strong>Click or Remove:</strong> Click a block to inspect details, update
+              status, or remove it from the calendar.
+            </p>
+          </>
+        )}
       </ModalDialog>
     </div>
   );

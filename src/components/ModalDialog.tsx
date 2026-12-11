@@ -7,9 +7,19 @@ interface ModalDialogProps {
   title: string;
   onClose: () => void;
   children: ReactNode;
+  className?: string;
+  footer?: ReactNode;
 }
 
-export function ModalDialog({ open, eyebrow, title, onClose, children }: ModalDialogProps) {
+export function ModalDialog({
+  open,
+  eyebrow,
+  title,
+  onClose,
+  children,
+  className,
+  footer,
+}: ModalDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const triggerRef = useRef<HTMLElement | null>(null);
 
@@ -31,7 +41,7 @@ export function ModalDialog({ open, eyebrow, title, onClose, children }: ModalDi
   return (
     <dialog
       ref={dialogRef}
-      className="modal-dialog"
+      className={`modal-dialog ${className ?? ''}`}
       aria-labelledby="modal-dialog-title"
       onCancel={(e) => {
         e.preventDefault();
@@ -43,7 +53,11 @@ export function ModalDialog({ open, eyebrow, title, onClose, children }: ModalDi
     >
       <div className="modal-dialog__body">
         <div className="modal-dialog__header">
-          {eyebrow ? <span className="modal-dialog__eyebrow">{eyebrow}</span> : <span />}
+          {eyebrow ? (
+            <span className="modal-dialog__eyebrow">{eyebrow}</span>
+          ) : (
+            <span />
+          )}
           <button
             type="button"
             className="modal-dialog__close"
@@ -57,11 +71,19 @@ export function ModalDialog({ open, eyebrow, title, onClose, children }: ModalDi
           {title}
         </h2>
         <div className="modal-dialog__content">{children}</div>
-        <div className="modal-dialog__footer">
-          <button type="button" className="auth-primary-btn" onClick={onClose}>
-            Done
-          </button>
-        </div>
+        {footer !== null && (
+          <div className="modal-dialog__footer">
+            {footer ?? (
+              <button
+                type="button"
+                className="auth-primary-btn"
+                onClick={onClose}
+              >
+                Done
+              </button>
+            )}
+          </div>
+        )}
       </div>
     </dialog>
   );

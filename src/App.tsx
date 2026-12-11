@@ -7,9 +7,9 @@ import {
   AdminWorkspace,
   ClinicianWorkspace,
   ManagerWorkspace,
-  PatientWorkspace,
   ReceptionWorkspace,
 } from './features/clinic/PersonaWorkspaces';
+import { PatientWorkspace } from './features/patient/PatientWorkspace';
 import { ClinicStoreProvider } from './features/clinic/clinicStore';
 
 function AppRoutes() {

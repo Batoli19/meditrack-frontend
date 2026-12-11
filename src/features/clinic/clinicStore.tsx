@@ -61,6 +61,8 @@ export interface PatientRecord {
   diagnosis: string; // Strictly visible ONLY to Clinician role!
   careStage: 'Consultation' | 'Checked In' | 'Follow-up' | 'Recovered';
   reminderChannel: 'Email' | 'SMS';
+  dashboardRemindersEnabled?: boolean;
+  emailRemindersEnabled?: boolean;
 }
 
 export type AppointmentStatus =
@@ -710,7 +712,7 @@ interface ClinicStoreValue {
   updateDoctorDutyStatus: (doctorId: string, dutyStatus: DoctorProfile['dutyStatus']) => void;
   updatePatientProfile: (
     patientId: string,
-    patch: Partial<Pick<PatientRecord, 'phone' | 'email' | 'reminderChannel'>>,
+    patch: Partial<Pick<PatientRecord, 'phone' | 'email' | 'reminderChannel' | 'dashboardRemindersEnabled' | 'emailRemindersEnabled'>>,
   ) => void;
   saveClinicalNote: (aptId: string, diagnosis: string) => void;
   addClinicalRecord: (
@@ -944,7 +946,7 @@ export function ClinicStoreProvider({ children }: { children: ReactNode }) {
 
   function updatePatientProfile(
     patientId: string,
-    patch: Partial<Pick<PatientRecord, 'phone' | 'email' | 'reminderChannel'>>,
+    patch: Partial<Pick<PatientRecord, 'phone' | 'email' | 'reminderChannel' | 'dashboardRemindersEnabled' | 'emailRemindersEnabled'>>,
   ) {
     setPatients((prev) =>
       prev.map((p) => (p.id === patientId ? { ...p, ...patch } : p)),
