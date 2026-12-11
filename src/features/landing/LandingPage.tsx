@@ -102,6 +102,8 @@ function FourPointStar({ size = 16, color = 'currentColor' }: { size?: number; c
 export function LandingPage() {
   const { navigate } = useRouter();
   const [openFaq, setOpenFaq] = useState<number>(0);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement | null>(null);
   // Collapsed pill ("Ask Naledi · Clinic Guide") is the default hero state
   const [assistantOpen, setAssistantOpen] = useState<boolean>(false);
   const [assistantFocused, setAssistantFocused] = useState<boolean>(false);
@@ -176,7 +178,18 @@ export function LandingPage() {
             <circle cx="775" cy="705" r="565" stroke="rgba(255,255,255,0.44)" strokeWidth="1" />
           </svg>
 
-          <header className="ml-nav">
+          <header
+            className="ml-nav"
+            onKeyDown={(event) => {
+              if (event.key === 'Escape' && menuOpen) {
+                setMenuOpen(false);
+                menuButtonRef.current?.focus();
+              }
+            }}
+            onBlur={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget)) setMenuOpen(false);
+            }}
+          >
             <a
               href="/"
               className="ml-brand-lockup"
@@ -188,7 +201,25 @@ export function LandingPage() {
               <MediTrackLogo variant="light" iconSize={26} fontSize="1.18rem" />
             </a>
 
-            <div className="ml-nav-right-group">
+            <button
+              ref={menuButtonRef}
+              type="button"
+              className="ml-nav-toggle"
+              aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+              aria-expanded={menuOpen}
+              aria-controls="homepage-navigation"
+              onClick={() => setMenuOpen((open) => !open)}
+            >
+              {menuOpen ? <X size={22} /> : <Menu size={22} />}
+            </button>
+
+            <div
+              id="homepage-navigation"
+              className={`ml-nav-right-group${menuOpen ? ' is-open' : ''}`}
+              onClick={(event) => {
+                if ((event.target as HTMLElement).closest('button')) setMenuOpen(false);
+              }}
+            >
               <nav className="ml-nav-links" aria-label="Primary navigation">
                 <button type="button" className="ml-nav-link" onClick={() => scrollToSection('schedule-desk')}>
                   HOME ▾
@@ -264,7 +295,7 @@ export function LandingPage() {
 
           {/* Expandable Ask Naledi modal-drawer ONLY when triggered from FAQ */}
           {assistantOpen && (
-            <div style={{ position: 'absolute', right: 32, bottom: 24, zIndex: 8 }}>
+            <div className="ml-assistant-position">
               <aside
                 className={`ml-assistant-shell${assistantFocused ? ' is-focused' : ''}`}
                 aria-label="Clinic Care Guide"
