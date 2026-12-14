@@ -49,6 +49,8 @@ export function GoogleSignIn({ onRegister }: { onRegister: (person: GooglePatien
   useEffect(() => {
     let active = true;
     let submitted = false;
+    let resizeObserver: ResizeObserver | undefined;
+    let redraw: number | undefined;
     const target = container.current!;
     async function prepare() {
       const challenge = await api<Challenge>('/auth/google', undefined, false);
@@ -77,13 +79,32 @@ export function GoogleSignIn({ onRegister }: { onRegister: (person: GooglePatien
           }
         },
       });
-      id.renderButton(target, {
-        text: 'continue_with', size: 'large', theme: 'outline', shape: 'pill',
-        width: Math.min(400, target.clientWidth),
-      });
+      let lastWidth = -1;
+      function renderButton() {
+        const width = Math.min(400, target.clientWidth);
+        if (!active || submitted || width === lastWidth) return;
+        lastWidth = width;
+        target.replaceChildren();
+        id.renderButton(target, {
+          text: 'continue_with', size: 'large', theme: 'outline', shape: 'pill', width,
+        });
+      }
+      renderButton();
+      if (typeof ResizeObserver !== 'undefined') {
+        resizeObserver = new ResizeObserver(() => {
+          window.clearTimeout(redraw);
+          redraw = window.setTimeout(renderButton, 150);
+        });
+        resizeObserver.observe(target);
+      }
     }
     prepare().catch(() => { if (active) setFailure('Google sign-in unavailable.'); });
-    return () => { active = false; target.replaceChildren(); };
+    return () => {
+      active = false;
+      resizeObserver?.disconnect();
+      window.clearTimeout(redraw);
+      target.replaceChildren();
+    };
   }, [attempt]);
   return (
     <>

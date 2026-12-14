@@ -1,8 +1,11 @@
-.auth2-shell.auth-glass {
+.auth2-shell.auth-glass,
+#root:has(> .auth2-shell):has(> .cookie-notice) {
   background:
     radial-gradient(ellipse at 4% 55%, #bad2ee99, transparent 46%),
     radial-gradient(ellipse at 95% 20%, #d5bdeb88, transparent 46%),
     linear-gradient(125deg, #e5eaf4, #efedf7 58%, #e5eaf7);
+}
+.auth2-shell.auth-glass {
   padding: clamp(18px, 4vw, 60px);
   color: #3e324a;
 }
@@ -174,6 +177,31 @@
 .auth-glass .auth-cookie-link { display: block; margin: 8px auto 0; font-size: .8rem; }
 .auth-glass #login-heading { margin: 22px 0 18px; }
 .auth-glass .demo-access + .auth2-bottom-switch { margin-top: 15px; }
+
+/* Keep the notice out of the sign-in controls, even on short screens. */
+#root:has(> .auth2-shell):has(> .cookie-notice) {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  padding-bottom: 0;
+}
+#root:has(> .cookie-notice) > .auth2-shell {
+  min-height: 0;
+  flex: 1;
+  background: transparent;
+  padding-block: 16px 6px;
+}
+.auth2-shell ~ .cookie-notice { position: static; }
+@media (min-width: 761px) and (max-height: 850px) {
+  .auth-glass .auth2-card { min-height: min(650px, 88dvh); }
+  .auth-glass .auth2-form-side { padding-block: 16px; }
+  .auth2-shell.auth-glass { padding-block: 16px; }
+}
+@media (max-width: 760px) {
+  .auth-glass .auth2-card { min-width: 0; }
+  #root:has(> .cookie-notice) .auth-glass .auth2-form-side { padding-block: 16px; }
+  #root:has(> .cookie-notice) .auth-glass #login-heading { margin-block: 14px; }
+}
 .auth-glass .auth2-link-btn,
 .auth-glass .auth2-switch-strong {
   color: #745d84;

@@ -119,6 +119,29 @@ async function startGoogle(flow: 'existing' | 'new') {
   expect(requests.find(r => r.path === '/auth/google' && r.body)?.body)
     .toEqual({ credential: 'test-token', nonce });
 }
+it('resizes the Google button without requesting another challenge', async () => {
+  googleFlow = 'existing';
+  const initialize = vi.fn();
+  const renderButton = vi.fn();
+  vi.stubGlobal('google', { accounts: { id: { initialize, renderButton } } });
+  let resized: () => void;
+  const disconnect = vi.fn();
+  vi.stubGlobal('ResizeObserver', class {
+    constructor(callback: () => void) { resized = callback; }
+    observe() {}
+    disconnect = disconnect;
+  });
+  const view = render(<App />);
+  await waitFor(() => expect(renderButton).toHaveBeenCalledOnce());
+  const target = document.querySelector('.google-login')!;
+  Object.defineProperty(target, 'clientWidth', { value: 256 });
+  resized!();
+  await waitFor(() => expect(renderButton).toHaveBeenLastCalledWith(target, expect.objectContaining({width: 256})));
+  expect(initialize).toHaveBeenCalledOnce();
+  expect(requests.filter(r => r.path === '/auth/google')).toHaveLength(1);
+  view.unmount();
+  expect(disconnect).toHaveBeenCalledOnce();
+});
 it('uses the role returned by the server for Google login', async () => {
   current = 'admin';
   await startGoogle('existing');
