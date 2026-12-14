@@ -4,6 +4,7 @@ import { api, hasSession, setSession } from '../clinic/clinicApi';
 import { getInitials, ROLE_ROUTES, labels, type ClinicUser } from './authTypes';
 
 type Account = { user: ClinicUser & { email: string } };
+export type SignedIn = Account & { token: string };
 function profile({ user }: Account): ClinicUser {
   return {
     ...user,
@@ -17,6 +18,7 @@ interface Auth {
   user: ClinicUser | null;
   loading: boolean;
   signIn: (email: string, password: string) => Promise<void>;
+  acceptSession: (result: SignedIn) => void;
   signOut: () => Promise<void>;
 }
 const Context = createContext<Auth | null>(null);
@@ -48,11 +50,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [navigate]);
   async function signIn(email: string, password: string) {
-    const result = await api<Account & { token: string }>(
+    const result = await api<SignedIn>(
       '/auth/login',
       { email, password },
       false,
     );
+    acceptSession(result);
+  }
+  function acceptSession(result: SignedIn) {
     setSession(result.token);
     setUser(profile(result));
     navigate(ROLE_ROUTES[result.user.role], { replace: true });
@@ -65,7 +70,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await request.catch(() => undefined);
   }
   return (
-    <Context.Provider value={{ user, loading, signIn, signOut }}>
+    <Context.Provider value={{ user, loading, signIn, acceptSession, signOut }}>
       {children}
     </Context.Provider>
   );

@@ -150,16 +150,11 @@
 .auth-glass .auth2-btn-primary:active {
   transform: scale(0.985);
 }
-.auth-glass .auth2-btn-google {
-  height: 46px;
-  border: 1px solid #ffffffd9;
-  border-radius: 13px;
-  background: #ffffff38;
-  color: #85738e;
-  font-size: 12px;
-}
-.auth-glass .auth2-btn-google:disabled {
-  cursor: not-allowed;
+.auth-glass .google-login:not(:empty):not([hidden]) {
+  display: flex;
+  justify-content: center;
+  margin-top: 14px;
+  min-height: 40px;
 }
 .auth-glass .auth2-link-btn,
 .auth-glass .auth2-switch-strong {

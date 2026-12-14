@@ -7,6 +7,8 @@ import { Link, useRouter } from '../../components/router';
 import { AuthShowcase } from './AuthShowcase';
 import { useAuth } from './AuthContext';
 import { api, explain } from '../clinic/clinicApi';
+import { GoogleSignIn, type GooglePatient } from './GoogleSignIn';
+import { RegisterPage } from './RegisterPage';
 const fragment = new URLSearchParams(location.hash.slice(1));
 let recovery = fragment.get('type') === 'recovery' ? fragment.get('access_token') : null;
 if (fragment.has('access_token')) history.replaceState(null, '', location.pathname);
@@ -18,6 +20,7 @@ interface FieldErrors {
 
 export function LoginPage() {
   const { signIn } = useAuth();
+  const [googlePatient, setGooglePatient] = useState<GooglePatient>();
   const { goBack } = useRouter();
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
@@ -66,6 +69,9 @@ export function LoginPage() {
       setBusy(false);
     }
   }
+
+  if (googlePatient) return <RegisterPage googlePatient={googlePatient}
+    cancelGoogle={() => setGooglePatient(undefined)} />;
 
   return (
     <div className="auth2-shell auth-glass">
@@ -187,6 +193,7 @@ export function LoginPage() {
               </button>
             </form>
 
+            {!forgotOpen && <GoogleSignIn onRegister={setGooglePatient} />}
             <p className="auth2-bottom-switch">
               Don’t have an account?{' '}
               <Link to="/register" className="auth2-switch-strong">

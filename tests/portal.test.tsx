@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { App } from '../src/App';
 import { setSession } from '../src/features/clinic/clinicApi';
@@ -18,9 +18,11 @@ const doctor = {
 let requests: { path: string; body: any }[];
 let current: UserRole;
 let visits: any[];
+let googleFlow: 'existing' | 'new' | 'off';
 beforeEach(() => {
   window.history.replaceState(null, '', '/admin');
   current = 'patient';
+  googleFlow = 'off';
   visits = [];
   requests = [];
   window.scrollTo = vi.fn();
@@ -37,7 +39,13 @@ beforeEach(() => {
       const path = new URL(input).pathname.replace(/^\/api/, '');
       const body = options.body ? JSON.parse(String(options.body)) : null;
       requests.push({ path, body });
-      if (path === '/auth/login') {
+      if (path === '/auth/google' && !body)
+        return Response.json(googleFlow === 'off' ? { clientId: null } : {
+          clientId: 'test.apps.googleusercontent.com', nonce: 'one-use',
+        });
+      if (path === '/auth/google' && googleFlow === 'new')
+        return Response.json({ registration: 'one-time', fullName: 'Test Patient', email: 'case@example.test' });
+      if (path === '/auth/login' || path === '/auth/google' || path === '/auth/google/register') {
         return Response.json({
           token: 'local-test',
           user: {
@@ -95,6 +103,42 @@ async function enter(role: UserRole) {
   await waitFor(() => expect(screen.queryByText('Loading…')).toBeNull());
   return user;
 }
+async function startGoogle(flow: 'existing' | 'new') {
+  googleFlow = flow;
+  const initialize = vi.fn();
+  const renderButton = vi.fn();
+  vi.stubGlobal('google', { accounts: { id: { initialize, renderButton } } });
+  render(<App />);
+  await waitFor(() => expect(renderButton).toHaveBeenCalledOnce());
+  expect(renderButton.mock.calls[0][1].text).toBe('continue_with');
+  const { callback, nonce } = initialize.mock.calls[0][0];
+  await act(async () => callback({ credential: 'test-token' }));
+  expect(requests.find(r => r.path === '/auth/google' && r.body)?.body)
+    .toEqual({ credential: 'test-token', nonce });
+}
+it('uses the role returned by the server for Google login', async () => {
+  current = 'admin';
+  await startGoogle('existing');
+  await screen.findByRole('button', { name: 'Add staff' });
+  expect(location.pathname).toBe('/admin');
+});
+it('requires a completed patient profile after the first Google sign-in', async () => {
+  await startGoogle('new');
+  expect((screen.getByLabelText('Email') as HTMLInputElement).readOnly).toBe(true);
+  expect(screen.queryByLabelText('Password')).toBeNull();
+  const user = userEvent.setup();
+  await user.type(screen.getByLabelText('Phone Number'), '71234567');
+  await user.type(screen.getByLabelText('ID Number'), 'test-0002');
+  await user.type(screen.getByLabelText('Date of birth'), '1998-03-17');
+  await user.click(screen.getByRole('button', { name: 'Create Account' }));
+  expect(requests.some(r => r.path === '/auth/google/register')).toBe(false);
+  await user.click(screen.getByRole('checkbox'));
+  await user.click(screen.getByRole('button', { name: 'Create Account' }));
+  const sent = requests.find(r => r.path === '/auth/google/register')?.body;
+  expect(sent).toEqual({ fullName: 'Test Patient', phone: '71234567', patientId: 'test-0002',
+    dateOfBirth: '1998-03-17', acceptedPrivacy: true, registration: 'one-time' });
+  await waitFor(() => expect(location.pathname).toBe('/patient'));
+});
 it('registers a patient without a writable role', async () => {
   window.history.replaceState(null, '', '/register');
   const user = userEvent.setup();

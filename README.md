@@ -16,3 +16,11 @@ Patients can register. An administrator provisions staff with a clinic and role.
 ## Verify
 
 Run `npm run build` and `npm test`. Node tests cover dates and reports. React tests use simulated API responses and a DOM test environment. For a hosted check, use fictional records, register a patient, request an appointment, confirm it from reception and verify the patient's updated status. Also verify that deactivating a staff account invalidates its existing session.
+
+## Google sign-in
+
+The Login screen checks the API for a configured Google web client. The official
+Google button is hidden until the server supplies a client ID. Existing users
+enter the workspace assigned by the API. First-time patients must complete the
+registration form and consent. Credentials and the registration ticket stay in
+memory. The same clinic session handles both login methods.

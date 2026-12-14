@@ -6,6 +6,8 @@ import { ModalDialog } from '../../components/ModalDialog';
 import { Link, useRouter } from '../../components/router';
 import { AuthShowcase } from './AuthShowcase';
 import { api, explain } from '../clinic/clinicApi';
+import { useAuth, type SignedIn } from './AuthContext';
+import type { GooglePatient } from './GoogleSignIn';
 
 interface RegisterErrors {
   fullName?: string;
@@ -16,14 +18,18 @@ interface RegisterErrors {
   acceptedPrivacy?: string;
 }
 
-export function RegisterPage() {
+export function RegisterPage({ googlePatient, cancelGoogle }: {
+  googlePatient?: GooglePatient;
+  cancelGoogle?: () => void;
+}) {
+  const { acceptSession } = useAuth();
   const [dateOfBirth, setDateOfBirth] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [registered, setRegistered] = useState(false);
   const { goBack } = useRouter();
-  const [fullName, setFullName] = useState('');
-  const [email, setEmail] = useState('');
+  const [fullName, setFullName] = useState(googlePatient?.fullName ?? '');
+  const [email, setEmail] = useState(googlePatient?.email ?? '');
   const [phone, setPhone] = useState('');
   const [idNumber, setIdNumber] = useState('');
   const [password, setPassword] = useState('');
@@ -47,7 +53,7 @@ export function RegisterPage() {
     if (!email.trim()) nextErrors.email = 'Enter your email address.';
     if (!phone.trim()) nextErrors.phone = 'Enter your phone number.';
     if (!idNumber.trim()) nextErrors.idNumber = 'Enter your ID number.';
-    if (password.length < 8) nextErrors.password = 'Use at least 8 characters.';
+    if (!googlePatient && password.length < 8) nextErrors.password = 'Use at least 8 characters.';
     if (!acceptedPrivacy)
       nextErrors.acceptedPrivacy = 'Confirm the privacy notice to continue.';
 
@@ -63,19 +69,16 @@ export function RegisterPage() {
     setBusy(true);
     setMessage('');
     try {
-      const result = await api<{ message: string }>(
-        '/auth/register',
-        {
-          fullName,
-          email,
-          phone,
-          patientId: idNumber,
-          dateOfBirth,
-          password,
-          acceptedPrivacy,
-        },
-        false,
-      );
+      const details = { fullName, phone, patientId: idNumber, dateOfBirth, acceptedPrivacy };
+      if (googlePatient) {
+        const result = await api<SignedIn>('/auth/google/register', {
+          ...details, registration: googlePatient.registration,
+        }, false);
+        acceptSession(result);
+        return;
+      }
+      const result = await api<{ message: string }>('/auth/register',
+        { ...details, email, password }, false);
       setMessage(result.message);
       setRegistered(true);
       setPassword('');
@@ -110,7 +113,7 @@ export function RegisterPage() {
               }}
             >
               <CapsuleLogoMark variant="dark" />
-              <button type="button" className="mc2-back-btn" onClick={() => goBack('/')}>
+              <button type="button" className="mc2-back-btn" onClick={cancelGoogle ?? (() => goBack('/'))}>
                 <ArrowLeft size={15} strokeWidth={2} />
                 <span>Back</span>
               </button>
@@ -147,6 +150,7 @@ export function RegisterPage() {
                   <input
                     ref={emailRef}
                     id="reg-email"
+                    readOnly={Boolean(googlePatient)}
                     type="email"
                     autoComplete="email"
                     placeholder="Enter your email"
@@ -210,7 +214,7 @@ export function RegisterPage() {
                   onChange={(e) => setDateOfBirth(e.target.value)}
                 />
               </div>
-              <div className="auth2-field">
+              {!googlePatient && <div className="auth2-field">
                 <label htmlFor="reg-password">Password</label>
                 <div className="auth2-password-box">
                   <input
@@ -237,7 +241,7 @@ export function RegisterPage() {
                   </button>
                 </div>
                 {errors.password && <p className="auth2-error">{errors.password}</p>}
-              </div>
+              </div>}
 
               <div className="auth2-check-wrap">
                 <div className="auth2-check-row">
@@ -274,10 +278,12 @@ export function RegisterPage() {
             </form>
 
             <p className="auth2-bottom-switch">
-              Already have an account?{' '}
+              {googlePatient ? <button className="auth2-link-btn" type="button" onClick={cancelGoogle}>
+                Back to login
+              </button> : <>Already have an account?{' '}
               <Link to="/login" className="auth2-switch-strong">
                 Log In
-              </Link>
+              </Link></>}
             </p>
           </div>
         </main>
