@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { api, explain } from '../clinic/clinicApi';
 import { useAuth, type SignedIn } from './AuthContext';
 
-export type GooglePatient = { registration: string; email: string; fullName: string };
+export type GooglePatient = { registration: string; email: string; fullName: string; rememberMe?: boolean };
 type Challenge = { clientId: string; nonce: string } | { clientId: null };
 type GoogleId = {
   initialize(options: {
@@ -40,7 +40,10 @@ function loadGoogle() {
   });
 }
 
-export function GoogleSignIn({ onRegister }: { onRegister: (person: GooglePatient) => void }) {
+export function GoogleSignIn({ onRegister, remember }: {
+  onRegister: (person: GooglePatient) => void;
+  remember: RefObject<HTMLInputElement | null>;
+}) {
   const { acceptSession } = useAuth();
   const container = useRef<HTMLDivElement>(null);
   const [attempt, setAttempt] = useState(0);
@@ -65,10 +68,12 @@ export function GoogleSignIn({ onRegister }: { onRegister: (person: GooglePatien
           submitted = true;
           setPending(true);
           try {
-            const result = await api<SignedIn | GooglePatient>('/auth/google', { nonce, credential }, false);
+            const preference = remember.current?.checked ? { rememberMe: true } : {};
+            const result = await api<SignedIn | GooglePatient>('/auth/google',
+              { nonce, credential, ...preference }, false);
             if (!active) return;
-            if ('registration' in result) onRegister(result);
-            else acceptSession(result);
+            if ('registration' in result) onRegister({ ...result, ...preference });
+            else await acceptSession(result);
           } catch (err) {
             if (active) {
               target.replaceChildren();

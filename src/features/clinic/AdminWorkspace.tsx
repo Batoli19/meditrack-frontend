@@ -8,16 +8,18 @@ import './staff.css';
 import './management.css';
 
 export function AdminWorkspace() {
-  const { user, demo, staffAccounts, createStaff, setStaffActive, clinics: CLINICS, audit } = useClinicStore();
+  const { user, demo, staffAccounts, createStaff, resendInvitation, setStaffActive, clinics: CLINICS, audit } = useClinicStore();
   const [view, setView] = useState('staff');
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [roleFilter, setRoleFilter] = useState('all');
   const [addOpen, setAddOpen] = useState(false);
   const [target, setTarget] = useState<StaffAccount | null>(null);
+  const [inviting, setInviting] = useState(false);
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const needsPassword = !demo && !email.trim().toLowerCase().endsWith('@gmail.com');
   const [role, setRole] = useState<StaffAccount['role']>('Reception');
   const [department, setDepartment] = useState<string>('General Care');
   const [busy, setBusy] = useState(false);
@@ -62,7 +64,7 @@ export function AdminWorkspace() {
 
   async function handleAddStaff(event: FormEvent) {
     event.preventDefault();
-    if (busy || !fullName.trim() || !email.trim() || (!demo && password.length < 8)) return;
+    if (busy || !fullName.trim() || !email.trim() || (needsPassword && password.length < 8)) return;
     if (
       staffAccounts.some(
         (entry) => entry.email.toLowerCase() === email.trim().toLowerCase(),
@@ -80,16 +82,18 @@ export function AdminWorkspace() {
       Administrator: 'admin',
     } as const;
     try {
-      await createStaff({
+      const invitation = await createStaff({
         fullName: fullName.trim(),
         email: email.trim(),
         role: apiRole[role],
         department,
-        password,
+        ...(needsPassword && { password }),
       });
       setAddOpen(false);
       setPassword('');
-      setToast(demo ? 'Demo staff added.' : 'Staff account created.');
+      setToast(demo ? 'Demo staff added.' : invitation === 'sent'
+        ? 'Account created. Invitation sent.'
+        : 'Account created. Email not sent. Use Resend invite.');
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not create the account.');
     } finally {
@@ -97,11 +101,21 @@ export function AdminWorkspace() {
     }
   }
 
-  async function deactivateStaff() {
+  async function confirmStaffAction() {
     if (!target || busy) return;
     setBusy(true);
     setError('');
     try {
+      if (inviting) {
+        const result = await resendInvitation(target.id);
+        if (result !== 'sent') {
+          setError(result === 'unavailable' ? 'Email is not configured.' : 'Email not sent. Check EmailJS.');
+          return;
+        }
+        setToast('Invitation sent.');
+        setTarget(null);
+        return;
+      }
       await setStaffActive(target.id, !target.active);
       setTarget(null);
       setToast(target.active ? 'Account deactivated.' : 'Account reactivated.');
@@ -230,12 +244,20 @@ export function AdminWorkspace() {
                   >
                     {entry.active ? 'Active' : 'Inactive'}
                   </span>
+                  {!demo && entry.active && entry.id !== user.id && (
+                    <button className="cal-btn-outline" type="button" onClick={() => {
+                      setError('');
+                      setInviting(true);
+                      setTarget(entry);
+                    }}>Resend invite</button>
+                  )}
                   <button
                     type="button"
                     className="cal-btn-outline"
                     disabled={entry.id === user?.id}
                     onClick={() => {
                       setError('');
+                      setInviting(false);
                       setTarget(entry);
                     }}
                   >
@@ -320,7 +342,7 @@ export function AdminWorkspace() {
               required
             />
           </label>
-          {!demo && <label className="hb-modal-field">
+          {needsPassword && <label className="hb-modal-field">
             Initial password
             <input
               type="password"
@@ -378,16 +400,16 @@ export function AdminWorkspace() {
             <button
               type="submit"
               className="cal-btn-dark"
-              disabled={busy || !fullName.trim() || !email.trim() || (!demo && password.length < 8)}
+              disabled={busy || !fullName.trim() || !email.trim() || (needsPassword && password.length < 8)}
             >
-              {busy ? 'Creating…' : demo ? 'Add demo staff' : 'Create account'}
+              {busy ? 'Creating…' : demo ? 'Add demo staff' : 'Create and invite'}
             </button>
           </div>
         </form>
       </ModalDialog>
       <ModalDialog
         open={Boolean(target)}
-        title={target?.active ? 'Deactivate account?' : 'Reactivate account?'}
+        title={inviting ? 'Resend invitation?' : target?.active ? 'Deactivate account?' : 'Reactivate account?'}
         footer={null}
         onClose={() => {
           if (!busy) setTarget(null);
@@ -417,9 +439,9 @@ export function AdminWorkspace() {
                 type="button"
                 className="cal-btn-dark"
                 disabled={busy}
-                onClick={deactivateStaff}
+                onClick={confirmStaffAction}
               >
-                {busy ? 'Saving…' : target.active ? 'Deactivate' : 'Reactivate'}
+                {busy ? 'Working…' : inviting ? 'Send invitation' : target.active ? 'Deactivate' : 'Reactivate'}
               </button>
             </div>
           </div>

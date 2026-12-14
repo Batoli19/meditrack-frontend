@@ -252,12 +252,13 @@ type Result = {
   appointment?: ClinicAppointment;
   patient?: PatientRecord;
 };
+export type InvitationStatus = 'sent' | 'failed' | 'unavailable';
 export type StaffInput = {
   fullName: string;
   email: string;
   role: Exclude<UserRole, 'patient'>;
   department: string;
-  password: string;
+  password?: string;
 };
 export type Change =
   | ['book', BookInput]
@@ -350,9 +351,20 @@ function useData({ user, signOut, demo }: Workspace) {
     ...snapshot,
     user, signOut, demo,
     async createStaff(input: StaffInput) {
-      if (demo) demo.clinic.addStaff(input);
-      else await api('/admin/staff', input);
-      await refresh();
+      if (demo) {
+        demo.clinic.addStaff(input);
+        await refresh();
+        return;
+      }
+      const result = await api<{ invitation: InvitationStatus }>('/admin/staff',
+        { ...input, sendInvitation: true });
+      await refresh().catch(() => setError('Account created. Refresh the staff list.'));
+      return result.invitation;
+    },
+    async resendInvitation(id: string) {
+      if (demo) return;
+      const result = await api<{ invitation: InvitationStatus }>('/admin/staff/' + id + '/invitation', {});
+      return result.invitation;
     },
     async setStaffActive(id: string, active: boolean) {
       if (demo) demo.clinic.setStaffActive(id, active);

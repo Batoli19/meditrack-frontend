@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { App } from '../src/App';
-import { setSession } from '../src/features/clinic/clinicApi';
+import { api, hasSession, setSession } from '../src/features/clinic/clinicApi';
 import { ROLE_ROUTES, type UserRole } from '../src/features/auth/authTypes';
 
 const clinicName = 'Test Community Clinic';
@@ -19,7 +19,11 @@ let requests: { path: string; body: any }[];
 let current: UserRole;
 let visits: any[];
 let googleFlow: 'existing' | 'new' | 'off';
+let invitation: 'sent' | 'failed';
+let savedStaff: object[];
 beforeEach(() => {
+  invitation = 'sent';
+  savedStaff = [];
   window.history.replaceState(null, '', '/admin');
   current = 'patient';
   googleFlow = 'off';
@@ -39,15 +43,25 @@ beforeEach(() => {
       const path = new URL(input).pathname.replace(/^\/api/, '');
       const body = options.body ? JSON.parse(String(options.body)) : null;
       requests.push({ path, body });
+      const headers = new Headers(options.headers);
+      const tag = headers.get('X-Clinic-Session');
+      if (body?.rememberMe || tag) {
+        expect(new URL(input).origin).toBe(location.origin);
+        expect(options.credentials).toBe('same-origin');
+        expect(headers.has('Authorization')).toBe(false);
+        if (tag) expect(tag).toBe('public-tag');
+      } else expect(options.credentials).toBe('omit');
       if (path === '/auth/google' && !body)
         return Response.json(googleFlow === 'off' ? { clientId: null } : {
           clientId: 'test.apps.googleusercontent.com', nonce: 'one-use',
         });
       if (path === '/auth/google' && googleFlow === 'new')
         return Response.json({ registration: 'one-time', fullName: 'Test Patient', email: 'case@example.test' });
-      if (path === '/auth/login' || path === '/auth/google' || path === '/auth/google/register') {
+      if (path === '/auth/me') expect(tag).toBe('public-tag');
+      if (path === '/auth/me' || path === '/auth/login' || path === '/auth/google' || path === '/auth/google/register') {
         return Response.json({
-          token: 'local-test',
+          ...(path === '/auth/me' ? {} : body?.rememberMe ? { sessionTag: 'public-tag' } : { token: 'local-test' }),
+          expiresAt: new Date(Date.now() + (body?.rememberMe || tag ? 168 : 1) * 3_600_000).toISOString(),
           user: {
             id: 'self',
             fullName: 'Casey Example',
@@ -59,9 +73,8 @@ beforeEach(() => {
       }
       if (path === '/auth/register')
         return Response.json({ message: 'Registration received' });
-      expect((options.headers as Record<string, string>).Authorization).toBe(
-        'Bearer local-test',
-      );
+      if (!tag) expect(headers.get('Authorization')).toBe('Bearer local-test');
+      if (path === '/auth/logout') return new Response(null, { status: 204 });
       if (path === '/appointments')
         return Response.json({
           clinics: [clinicName],
@@ -75,13 +88,18 @@ beforeEach(() => {
             },
           ],
           appointments: visits,
+          staffAccounts: savedStaff,
           mailEnabled: false,
         });
       if (path === '/appointments/book') {
         visits.push({ ...body, status: 'Pending', id: 'request-one' });
         return Response.json({ id: 'request-one' });
       }
-      if (path === '/admin/staff') return Response.json({ user: { id: 'staff' } });
+      if (path === '/admin/staff') {
+        savedStaff.push({ id: 'staff', active: true, fullName: body.fullName, email: body.email, role: body.role });
+        return Response.json({ user: { id: 'staff' }, invitation });
+      }
+      if (path === '/admin/staff/staff/invitation') return Response.json({ invitation });
       throw Error('Unexpected API request');
     }),
   );
@@ -92,21 +110,25 @@ afterEach(() => {
     document.cookie = name + '=; Max-Age=0; Path=/';
   }
   setSession('');
+  localStorage.removeItem('clinic-session-tag');
   vi.unstubAllGlobals();
 });
-async function enter(role: UserRole) {
+async function enter(role: UserRole, remember = false) {
   current = role;
   const user = userEvent.setup();
   render(<App />);
   expect(screen.queryByText('Staff Accounts')).toBeNull();
   expect(screen.queryByText('Preview')).toBeNull();
+  const checkbox = screen.getByRole('checkbox', { name: 'Keep me signed in for 7 days' }) as HTMLInputElement;
+  expect(checkbox.checked).toBe(false);
+  if (remember) await user.click(checkbox);
   await user.type(screen.getByLabelText('Email'), 'case@example.test');
   await user.type(screen.getByLabelText('Password'), 'Sample-test-only{Enter}');
   await waitFor(() => expect(location.pathname).toBe(ROLE_ROUTES[role]));
   await waitFor(() => expect(screen.queryByText('Loading…')).toBeNull());
   return user;
 }
-async function startGoogle(flow: 'existing' | 'new') {
+async function startGoogle(flow: 'existing' | 'new', remember = false) {
   googleFlow = flow;
   const initialize = vi.fn();
   const renderButton = vi.fn();
@@ -115,10 +137,72 @@ async function startGoogle(flow: 'existing' | 'new') {
   await waitFor(() => expect(renderButton).toHaveBeenCalledOnce());
   expect(renderButton.mock.calls[0][1].text).toBe('continue_with');
   const { callback, nonce } = initialize.mock.calls[0][0];
+  if (remember) await userEvent.click(screen.getByLabelText(/keep me signed in/i));
   await act(async () => callback({ credential: 'test-token' }));
   expect(requests.find(r => r.path === '/auth/google' && r.body)?.body)
-    .toEqual({ credential: 'test-token', nonce });
+    .toEqual({ credential: 'test-token', nonce, ...(remember && { rememberMe: true }) });
 }
+it('keeps default login in the current tab only', async () => {
+  await enter('patient');
+  expect(sessionStorage.getItem('clinic-session')).toBe('local-test');
+  expect(localStorage.getItem('clinic-session-tag')).toBeNull();
+  expect(requests.find(r => r.path === '/auth/login')?.body.rememberMe).toBeUndefined();
+});
+it('restores an opted-in admin through the server and clears access on logout', async () => {
+  const user = await enter('admin', true);
+  expect(requests.find(r => r.path === '/auth/login')?.body.rememberMe).toBe(true);
+  expect(sessionStorage.getItem('clinic-session')).toBeNull();
+  expect(localStorage.getItem('clinic-session-tag')).toBe('public-tag');
+  cleanup();
+  sessionStorage.clear();
+  requests = [];
+  render(<App />);
+  await screen.findByRole('button', { name: 'Add staff' });
+  expect(requests[0].path).toBe('/auth/me');
+  await user.click(screen.getAllByRole('button', { name: 'Log out' })[0]);
+  await screen.findByLabelText('Password');
+  expect(requests.some(r => r.path === '/auth/logout')).toBe(true);
+  expect(localStorage.getItem('clinic-session-tag')).toBeNull();
+  expect(hasSession()).toBe(false);
+});
+it('ends a remembered Google session when another tab changes account', async () => {
+  current = 'admin';
+  await startGoogle('existing', true);
+  await screen.findByRole('button', { name: 'Add staff' });
+  expect(sessionStorage.getItem('clinic-session')).toBeNull();
+  expect(localStorage.getItem('clinic-session-tag')).toBe('public-tag');
+  localStorage.setItem('clinic-session-tag', 'another-tab');
+  act(() => { window.dispatchEvent(new StorageEvent('storage', { key: 'clinic-session-tag' })); });
+  await screen.findByLabelText('Password');
+  expect(localStorage.getItem('clinic-session-tag')).toBe('another-tab');
+  expect(hasSession()).toBe(false);
+});
+it('rejects an expired cookie and discards its tag', async () => {
+  setSession('', 'public-tag');
+  vi.mocked(fetch).mockResolvedValueOnce(Response.json({ error: 'Session expired' }, { status: 401 }));
+  await expect(api('/auth/me')).rejects.toThrow('Session expired');
+  expect(hasSession()).toBe(false);
+  expect(localStorage.getItem('clinic-session-tag')).toBeNull();
+});
+it('closes an idle dashboard when returning after the original deadline', async () => {
+  await enter('admin', true);
+  const now = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 8 * 86_400_000);
+  try {
+    act(() => { document.dispatchEvent(new Event('visibilitychange')); });
+    expect(screen.queryByRole('button', { name: 'Add staff' })).toBeNull();
+    expect(hasSession()).toBe(false);
+  } finally {
+    now.mockRestore();
+  }
+});
+it('preserves the sign-in choice on a service outage without exposing a dashboard', async () => {
+  setSession('', 'public-tag');
+  vi.mocked(fetch).mockResolvedValueOnce(Response.json({ error: 'Offline' }, { status: 503 }));
+  render(<App />);
+  await screen.findByRole('button', { name: 'Retry' });
+  expect(screen.queryByRole('button', { name: 'Add staff' })).toBeNull();
+  expect(localStorage.getItem('clinic-session-tag')).toBe('public-tag');
+});
 it('resizes the Google button without requesting another challenge', async () => {
   googleFlow = 'existing';
   const initialize = vi.fn();
@@ -214,8 +298,8 @@ it('passes a fictional booking from patient to reception and clears it in a new 
   expect(new DemoClinic().snapshot('patient').appointments.some(a => a.id === id)).toBe(false);
   expect(requests).toEqual([]);
 });
-it('requires a completed patient profile after the first Google sign-in', async () => {
-  await startGoogle('new');
+it.each([false, true])('completes a first Google profile with persistence %s', async (remember) => {
+  await startGoogle('new', remember);
   expect((screen.getByLabelText('Email') as HTMLInputElement).readOnly).toBe(true);
   expect(screen.queryByLabelText('Password')).toBeNull();
   const user = userEvent.setup();
@@ -228,7 +312,8 @@ it('requires a completed patient profile after the first Google sign-in', async 
   await user.click(screen.getByRole('button', { name: 'Create Account' }));
   const sent = requests.find(r => r.path === '/auth/google/register')?.body;
   expect(sent).toEqual({ fullName: 'Test Patient', phone: '71234567', patientId: 'test-0002',
-    dateOfBirth: '1998-03-17', acceptedPrivacy: true, registration: 'one-time' });
+    dateOfBirth: '1998-03-17', acceptedPrivacy: true, registration: 'one-time',
+    ...(remember && { rememberMe: true }) });
   await waitFor(() => expect(location.pathname).toBe('/patient'));
 });
 it('registers a patient without a writable role', async () => {
@@ -278,8 +363,33 @@ it('submits the staff role selected by an administrator', async () => {
   await user.type(dialog.getByLabelText(/email/i), 'specialist@example.test');
   await user.type(dialog.getByLabelText('Initial password'), 'Temporary-test-only');
   await user.selectOptions(dialog.getByLabelText(/Role/), 'Health care specialist');
-  await user.click(dialog.getByRole('button', { name: 'Create account' }));
+  await user.click(dialog.getByRole('button', { name: 'Create and invite' }));
   expect(requests.find((r) => r.path === '/admin/staff')?.body.role).toBe('clinician');
+  await screen.findByText('Account created. Invitation sent.');
+});
+it('creates a Gmail administrator without typing or emailing a password', async () => {
+  invitation = 'failed';
+  const user = await enter('admin');
+  await user.click(screen.getByRole('button', { name: 'Add staff' }));
+  const dialog = within(screen.getByRole('dialog'));
+  await user.type(dialog.getByLabelText('Full name'), 'Example Admin');
+  await user.type(dialog.getByLabelText(/email/i), 'unit-example@gmail.com');
+  expect(dialog.queryByLabelText('Initial password')).toBeNull();
+  await user.selectOptions(dialog.getByLabelText(/Role/), 'Administrator');
+  await user.click(dialog.getByRole('button', { name: 'Create and invite' }));
+  const sent = requests.find(r => r.path === '/admin/staff')?.body;
+  expect(sent).toMatchObject({ role: 'admin', sendInvitation: true, email: 'unit-example@gmail.com' });
+  expect(sent.password).toBeUndefined();
+  await screen.findByText(/Account created. Email not sent/);
+  await user.click(screen.getByRole('button', { name: 'Resend invite' }));
+  const confirmation = within(screen.getByRole('dialog'));
+  expect(confirmation.getByText('unit-example@gmail.com')).toBeTruthy();
+  expect(requests.some(r => r.path.endsWith('/invitation'))).toBe(false);
+  invitation = 'sent';
+  await user.click(confirmation.getByRole('button', { name: 'Send invitation' }));
+  await screen.findByText('Invitation sent.');
+  expect(requests.filter(r => r.path === '/admin/staff')).toHaveLength(1);
+  expect(requests.find(r => r.path.endsWith('/invitation'))?.body).toEqual({});
 });
 it.each(['reception', 'clinician', 'manager'] as const)(
   'opens the assigned %s workspace',

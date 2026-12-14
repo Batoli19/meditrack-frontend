@@ -34,6 +34,7 @@ export function LoginPage() {
 
   const identifierRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
+  const remember = useRef<HTMLInputElement>(null);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -63,7 +64,7 @@ export function LoginPage() {
     setBusy(true);
     setMessage('');
     try {
-      await signIn(identifier.trim(), password);
+      await signIn(identifier.trim(), password, remember.current?.checked === true);
     } catch (err) {
       setMessage(explain(err));
     } finally {
@@ -107,7 +108,11 @@ export function LoginPage() {
             <h1 id="login-heading" className="auth2-title">
               Login
             </h1>
-            {!forgotOpen && <GoogleSignIn onRegister={setGooglePatient} />}
+            <label className="remember-session">
+              <input type="checkbox" autoComplete="off" ref={remember} disabled={busy} />
+              Keep me signed in for 7 days
+            </label>
+            {!forgotOpen && <GoogleSignIn remember={remember} onRegister={setGooglePatient} />}
             {message && (
               <p className="auth2-error" role="alert">
                 {message}

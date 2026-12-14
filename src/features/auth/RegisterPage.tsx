@@ -74,8 +74,9 @@ export function RegisterPage({ googlePatient, cancelGoogle }: {
       if (googlePatient) {
         const result = await api<SignedIn>('/auth/google/register', {
           ...details, registration: googlePatient.registration,
+          ...(googlePatient.rememberMe && { rememberMe: true }),
         }, false);
-        acceptSession(result);
+        await acceptSession(result);
         return;
       }
       const result = await api<{ message: string }>('/auth/register',

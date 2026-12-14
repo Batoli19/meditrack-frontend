@@ -153,6 +153,24 @@
 .auth-glass .auth2-btn-primary:active {
   transform: scale(0.985);
 }
+.auth-glass .remember-session {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: fit-content;
+  min-height: 36px;
+  margin: 0 0 12px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #51405e;
+  cursor: pointer;
+}
+.auth-glass .remember-session input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: #51405e;
+}
 .auth-glass .google-login:not(:empty):not([hidden]) {
   display: flex;
   justify-content: center;

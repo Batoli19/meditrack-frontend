@@ -99,7 +99,7 @@ export function CookiePreferences({ children }: { children: ReactNode }) {
         footer={<button type="button" className="cookie-save" onClick={() => save(allowLayout ? 'preferences' : 'essential')}>Save preferences</button>}>
         <div className="cookie-option">
           <strong>Essential</strong><span>Always on</span>
-          <p>Stores your cookie choice for 180 days.</p>
+          <p>Saves your cookie choice for 180 days and, if requested, your sign-in for 7 days.</p>
         </div>
         <label className="cookie-option">
           <strong>Sidebar layout</strong>

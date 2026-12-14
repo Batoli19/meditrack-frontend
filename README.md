@@ -12,7 +12,11 @@ Open `/demo` or select **Try demo** on the homepage or login screen. Start as a 
 
 **Cookie preferences** is available in the homepage footer, on the login and registration pages and in account settings. The first-party `meditrack_choice` cookie remembers the decision. Opting in enables `meditrack_sidebar` for the sidebar layout. Both expire after 180 days, have a host-only scope and use SameSite=Lax and Secure on HTTPS. Essential only removes the layout cookie. Neither cookie stores patient information or credentials.
 
-Patients can register. An administrator provisions staff with a clinic and role. The API returns the signed-in profile. A route or browser selection cannot assign a role. The browser stores an opaque session identifier in tab storage. It reloads account details on refresh. On sign-out, the API removes the matching session.
+Patients can register. An administrator provisions staff with a clinic and role. The API supplies each account's role and checks it again when the portal opens.
+
+**Keep me signed in for 7 days** applies to password and Google sign-in for all five roles. Leave it unchecked on shared computers. The default session lasts up to one hour in tab storage. Opting in uses a first-party HttpOnly cookie and saves only a public session tag in local storage. The server requires both. A new tab verifies the account before showing clinic data. Logging out revokes the session and closes other tabs using that same sign-in.
+
+Remembered sessions use the site's `/api` proxy. Keep the target in `vercel.json` aligned with the Render API and the Vite proxy aligned with the local API. The backend's `CORS_ORIGIN` must match the exact portal origin. Test by signing in on a trusted device, reopening the workspace in a fresh tab, logging out and opening that workspace again.
 
 - `src/features/auth` contains sign-in, registration and recovery.
 - `src/features/clinic/clinicApi.ts` sends authenticated requests. `clinicStore.tsx` reloads the authorised data after writes, on focus and every 30 seconds while visible.
@@ -22,6 +26,10 @@ Patients can register. An administrator provisions staff with a clinic and role.
 ## Verify
 
 Run `npm run build` and `npm test`. Node tests cover dates and reports. React tests use simulated API responses and a DOM test environment. For a hosted check, use fictional records, register a patient, request an appointment, confirm it from reception and verify the patient's updated status. Also verify that deactivating a staff account invalidates its existing session.
+
+## Staff invitations
+
+Under **Staff Accounts**, select **Add staff**, check the address and role, then select **Create and invite**. Gmail users sign in with Google. For other addresses, give the initial password to the staff member privately. If email fails after creation, use **Resend invite** on the existing staff record. The invitation contains only sign-in instructions. EmailJS acceptance does not confirm inbox delivery. The demo never sends mail.
 
 ## Google sign-in
 
