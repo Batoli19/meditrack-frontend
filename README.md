@@ -6,6 +6,12 @@ For Vercel, set `VITE_API_BASE_URL` to `https://meditrack-backend-dtgx.onrender.
 
 ## Access and data
 
+The login screen puts Continue with Google above the email form when Render supplies a Google web client ID. The Google client must allow the deployed site's exact origin. Google sign-in is separate from layout preferences.
+
+Open `/demo` or select **Try demo** on the homepage or login screen. Start as a patient, request an appointment, then choose Reception in the demo bar and confirm it. Switch back to Patient to see the result. The five views share fictional data in memory. Leaving the demo or reloading clears its changes. It creates no real accounts, sends no mail and makes no clinic API requests. Use fictional details only.
+
+**Cookie preferences** is available in the homepage footer, on the login and registration pages and in account settings. The first-party `meditrack_choice` cookie remembers the decision. Opting in enables `meditrack_sidebar` for the sidebar layout. Both expire after 180 days, have a host-only scope and use SameSite=Lax and Secure on HTTPS. Essential only removes the layout cookie. Neither cookie stores patient information or credentials.
+
 Patients can register. An administrator provisions staff with a clinic and role. The API returns the signed-in profile. A route or browser selection cannot assign a role. The browser stores an opaque session identifier in tab storage. It reloads account details on refresh. On sign-out, the API removes the matching session.
 
 - `src/features/auth` contains sign-in, registration and recovery.

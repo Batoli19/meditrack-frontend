@@ -11,7 +11,6 @@ import {
 import { ClinicalAvatar } from '../../components/ClinicalAvatar';
 import { ModalDialog } from '../../components/ModalDialog';
 import { WorkspaceShell } from '../../components/WorkspaceShell';
-import { useAuth } from '../auth/AuthContext';
 import { dateKey } from './calendarDates';
 import { ContactReviewDialog, type ContactDraft } from './ContactReviewDialog';
 import { ScheduleCalendarSection } from './ScheduleCalendarSection';
@@ -33,8 +32,8 @@ function formatDate(value: string) {
 }
 
 export function ReceptionWorkspace() {
-  const { user } = useAuth();
   const {
+    user,
     doctors,clinics:CLINICS,
     patients,
     appointments,

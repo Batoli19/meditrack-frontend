@@ -12,7 +12,6 @@ import {
 import { ClinicalAvatar } from '../../components/ClinicalAvatar';
 import { ModalDialog } from '../../components/ModalDialog';
 import { WorkspaceShell } from '../../components/WorkspaceShell';
-import { useAuth } from '../auth/AuthContext';
 import { dateKey } from './calendarDates';
 import { ScheduleCalendarSection } from './ScheduleCalendarSection';
 import {
@@ -46,8 +45,8 @@ function followUpStatus(task: FollowUpTask, today: string) {
 }
 
 export function ClinicianWorkspace() {
-  const { user } = useAuth();
   const {
+    user,
     patients,
     appointments,
     clinicalRecords,

@@ -153,9 +153,27 @@
 .auth-glass .google-login:not(:empty):not([hidden]) {
   display: flex;
   justify-content: center;
-  margin-top: 14px;
+  margin-bottom: 20px;
   min-height: 40px;
 }
+.auth-glass .demo-access {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  border: 1px solid #c7bfd5;
+  background: #ffffff69;
+  border-radius: 13px;
+  margin-top: 10px;
+  color: #332e43;
+  text-decoration: none;
+  font-size: .94rem;
+  font-weight: 500;
+}
+.auth-glass .demo-access:hover { background: #ffffffb8; }
+.auth-glass .auth-cookie-link { display: block; margin: 8px auto 0; font-size: .8rem; }
+.auth-glass #login-heading { margin: 22px 0 18px; }
+.auth-glass .demo-access + .auth2-bottom-switch { margin-top: 15px; }
 .auth-glass .auth2-link-btn,
 .auth-glass .auth2-switch-strong {
   color: #745d84;

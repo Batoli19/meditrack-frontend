@@ -3,6 +3,7 @@ import { ArrowLeft } from 'lucide-react';
 import { CapsuleLogoMark } from '../../components/BrandLogo';
 import { Icon } from '../../components/Icons';
 import { ModalDialog } from '../../components/ModalDialog';
+import { CookieSettingsButton } from '../../components/CookiePreferences';
 import { Link, useRouter } from '../../components/router';
 import { AuthShowcase } from './AuthShowcase';
 import { useAuth } from './AuthContext';
@@ -106,6 +107,7 @@ export function LoginPage() {
             <h1 id="login-heading" className="auth2-title">
               Login
             </h1>
+            {!forgotOpen && <GoogleSignIn onRegister={setGooglePatient} />}
             {message && (
               <p className="auth2-error" role="alert">
                 {message}
@@ -193,13 +195,14 @@ export function LoginPage() {
               </button>
             </form>
 
-            {!forgotOpen && <GoogleSignIn onRegister={setGooglePatient} />}
+            <Link to="/demo" className="demo-access">Try demo</Link>
             <p className="auth2-bottom-switch">
               Don’t have an account?{' '}
               <Link to="/register" className="auth2-switch-strong">
                 Sign Up
               </Link>
             </p>
+            <CookieSettingsButton className="auth2-link-btn auth-cookie-link" />
           </div>
         </main>
       </div>

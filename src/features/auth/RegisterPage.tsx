@@ -2,6 +2,7 @@ import { useRef, useState, type FormEvent } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { CapsuleLogoMark } from '../../components/BrandLogo';
 import { Icon } from '../../components/Icons';
+import { CookieSettingsButton } from '../../components/CookiePreferences';
 import { ModalDialog } from '../../components/ModalDialog';
 import { Link, useRouter } from '../../components/router';
 import { AuthShowcase } from './AuthShowcase';
@@ -285,6 +286,7 @@ export function RegisterPage({ googlePatient, cancelGoogle }: {
                 Log In
               </Link></>}
             </p>
+            <CookieSettingsButton className="auth2-link-btn auth-cookie-link" />
           </div>
         </main>
       </div>

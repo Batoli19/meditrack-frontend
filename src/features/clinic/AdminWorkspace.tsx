@@ -3,15 +3,12 @@ import { UserPlus, X, ShieldCheck } from 'lucide-react';
 import { ClinicalAvatar } from '../../components/ClinicalAvatar';
 import { ModalDialog } from '../../components/ModalDialog';
 import { WorkspaceShell } from '../../components/WorkspaceShell';
-import { api } from './clinicApi';
-import { useAuth } from '../auth/AuthContext';
 import { ALL_DEPARTMENTS, useClinicStore, type StaffAccount } from './clinicStore';
 import './staff.css';
 import './management.css';
 
 export function AdminWorkspace() {
-  const { staffAccounts, refresh, clinics: CLINICS, audit } = useClinicStore();
-  const { user } = useAuth();
+  const { user, demo, staffAccounts, createStaff, setStaffActive, clinics: CLINICS, audit } = useClinicStore();
   const [view, setView] = useState('staff');
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -65,7 +62,7 @@ export function AdminWorkspace() {
 
   async function handleAddStaff(event: FormEvent) {
     event.preventDefault();
-    if (busy || !fullName.trim() || !email.trim() || password.length < 8) return;
+    if (busy || !fullName.trim() || !email.trim() || (!demo && password.length < 8)) return;
     if (
       staffAccounts.some(
         (entry) => entry.email.toLowerCase() === email.trim().toLowerCase(),
@@ -83,17 +80,16 @@ export function AdminWorkspace() {
       Administrator: 'admin',
     } as const;
     try {
-      await api('/admin/staff', {
+      await createStaff({
         fullName: fullName.trim(),
         email: email.trim(),
         role: apiRole[role],
         department,
         password,
       });
-      await refresh();
       setAddOpen(false);
       setPassword('');
-      setToast('Staff account created.');
+      setToast(demo ? 'Demo staff added.' : 'Staff account created.');
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not create the account.');
     } finally {
@@ -106,11 +102,7 @@ export function AdminWorkspace() {
     setBusy(true);
     setError('');
     try {
-      await api(
-        '/admin/staff/' + target.id + '/' + (target.active ? 'deactivate' : 'activate'),
-        {},
-      );
-      await refresh();
+      await setStaffActive(target.id, !target.active);
       setTarget(null);
       setToast(target.active ? 'Account deactivated.' : 'Account reactivated.');
     } catch (cause) {
@@ -328,7 +320,7 @@ export function AdminWorkspace() {
               required
             />
           </label>
-          <label className="hb-modal-field">
+          {!demo && <label className="hb-modal-field">
             Initial password
             <input
               type="password"
@@ -338,7 +330,7 @@ export function AdminWorkspace() {
               minLength={8}
               required
             />
-          </label>
+          </label>}
           <div className="hb-two-col">
             <label className="hb-modal-field">
               Role
@@ -386,9 +378,9 @@ export function AdminWorkspace() {
             <button
               type="submit"
               className="cal-btn-dark"
-              disabled={busy || !fullName.trim() || !email.trim() || password.length < 8}
+              disabled={busy || !fullName.trim() || !email.trim() || (!demo && password.length < 8)}
             >
-              {busy ? 'Creating…' : 'Create account'}
+              {busy ? 'Creating…' : demo ? 'Add demo staff' : 'Create account'}
             </button>
           </div>
         </form>

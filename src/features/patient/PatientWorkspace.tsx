@@ -15,7 +15,6 @@ import {
 import { WorkspaceShell } from '../../components/WorkspaceShell';
 import { ModalDialog } from '../../components/ModalDialog';
 import { ClinicalAvatar } from '../../components/ClinicalAvatar';
-import { useAuth } from '../auth/AuthContext';
 import {
   CLINIC_TIME_SLOTS,
   useClinicStore,
@@ -51,8 +50,8 @@ function appointmentOrder(appointment: ClinicAppointment) {
 export function PatientWorkspace() {
   const now = new Date();
   const today = dateKey(now);
-  const { user } = useAuth();
   const {
+    user,
     doctors,clinics:CLINICS,reminderLogs,mailEnabled,
     patients,
     appointments,

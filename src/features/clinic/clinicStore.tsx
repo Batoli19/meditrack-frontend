@@ -10,7 +10,8 @@ import type { PortraitSlot } from '../../components/ClinicalAvatar';
 import { api, explain } from './clinicApi';
 import { dateKey, weekDates } from './calendarDates';
 import { getInitials, labels, type UserRole } from '../auth/authTypes';
-import { useAuth } from '../auth/AuthContext';
+import type { ClinicUser } from '../auth/authTypes';
+import type { DemoClinic } from '../demo/demoClinic';
 
 export type Department =
   | 'Cardiology'
@@ -173,7 +174,7 @@ export const ACTIVE_WEEK_DATES = weekDates(TODAY_ISO).map((iso) => {
   };
 });
 
-interface BookInput {
+export interface BookInput {
   patientId: string;
   doctorId: string;
   clinicName?: string;
@@ -187,7 +188,7 @@ interface BookInput {
   requireApproval?: boolean;
 }
 
-interface QuickPatientInput {
+export interface QuickPatientInput {
   fullName: string;
   phone: string;
   dateOfBirth: string;
@@ -195,7 +196,7 @@ interface QuickPatientInput {
   email?: string;
 }
 
-interface Snapshot {
+export interface Snapshot {
   clinics: string[];
   doctors: DoctorProfile[];
   appointments: ClinicAppointment[];
@@ -251,18 +252,43 @@ type Result = {
   appointment?: ClinicAppointment;
   patient?: PatientRecord;
 };
-function useData() {
-  const { user } = useAuth();
+export type StaffInput = {
+  fullName: string;
+  email: string;
+  role: Exclude<UserRole, 'patient'>;
+  department: string;
+  password: string;
+};
+export type Change =
+  | ['book', BookInput]
+  | ['reschedule', { id: string; doctorId?: string; date?: string; timeSlot: TimeSlot }]
+  | ['status', { id: string; status: AppointmentStatus; reason?: string; doctorId?: string }]
+  | ['duty', { id: string; dutyStatus: DoctorProfile['dutyStatus'] }]
+  | ['profile', Partial<PatientRecord>]
+  | ['record', { id?: string; patientId?: string; content: string; category: ClinicalRecordEntry['category'] }]
+  | ['followUp' | 'refer', Partial<FollowUpTask> & { patientId: string; content: string; dueDate: string }]
+  | ['finish', { id: string }]
+  | ['contact', { id: string; channel: ReminderLogEntry['channel'] }]
+  | ['walkIn', QuickPatientInput];
+
+interface Workspace {
+  user: ClinicUser;
+  signOut: () => void;
+  demo?: { clinic: DemoClinic; selectRole: (role: UserRole) => void };
+}
+
+function useData({ user, signOut, demo }: Workspace) {
   const [error, setError] = useState('');
-  const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
+  const [snapshot, setSnapshot] = useState<Snapshot | null>(() => demo?.clinic.snapshot(user.role) ?? null);
   const generation = useRef(0);
   async function refresh() {
     const version = ++generation.current;
-    const next = normalize(await api<Snapshot>('/appointments'));
+    const next = demo ? demo.clinic.snapshot(user.role) : normalize(await api<Snapshot>('/appointments'));
     if (version === generation.current) setSnapshot(next);
     return next;
   }
   useEffect(() => {
+    if (demo) return;
     const reload = () => {
       if (!document.hidden) refresh().catch((err) => setError(explain(err)));
     };
@@ -277,10 +303,12 @@ function useData() {
       document.removeEventListener('visibilitychange', reload);
     };
   }, []);
-  async function change(action: string, body: object): Promise<Result> {
+  async function change(...args: Change): Promise<Result> {
     setError('');
     try {
-      const { id } = await api<{ id: string }>('/appointments/' + action, body);
+      const id = demo
+        ? demo.clinic.change(user, ...args)
+        : (await api<{ id: string }>('/appointments/' + args[0], args[1])).id;
       const data = await refresh();
       return {
         ok: true,
@@ -320,7 +348,17 @@ function useData() {
   ) => change('status', { id, status, reason });
   const value = snapshot && {
     ...snapshot,
-    refresh,
+    user, signOut, demo,
+    async createStaff(input: StaffInput) {
+      if (demo) demo.clinic.addStaff(input);
+      else await api('/admin/staff', input);
+      await refresh();
+    },
+    async setStaffActive(id: string, active: boolean) {
+      if (demo) demo.clinic.setStaffActive(id, active);
+      else await api('/admin/staff/' + id + '/' + (active ? 'activate' : 'deactivate'), {});
+      await refresh();
+    },
     isSlotTaken,
     appointmentsError: error || null,
     bookAppointment: (input: BookInput) => change('book', input),
@@ -375,9 +413,8 @@ function useData() {
   return { value, error, setError, refresh };
 }
 const Context = createContext<ReturnType<typeof useData>['value']>(null);
-export function ClinicStoreProvider({ children }: { children: ReactNode }) {
-  const { value, error, setError, refresh } = useData();
-  const { signOut } = useAuth();
+export function ClinicStoreProvider({ children, ...workspace }: Workspace & { children: ReactNode }) {
+  const { value, error, setError, refresh } = useData(workspace);
   if (!value)
     return (
       <main style={{ padding: '3rem' }}>
@@ -392,7 +429,7 @@ export function ClinicStoreProvider({ children }: { children: ReactNode }) {
             >
               Retry
             </button>
-            <button onClick={signOut}>Log out</button>
+            <button onClick={workspace.signOut}>Log out</button>
           </>
         ) : (
           <p role="status">Loading…</p>

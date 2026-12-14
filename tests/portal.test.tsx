@@ -88,6 +88,9 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  for (const name of ['meditrack_choice', 'meditrack_sidebar']) {
+    document.cookie = name + '=; Max-Age=0; Path=/';
+  }
   setSession('');
   vi.unstubAllGlobals();
 });
@@ -121,6 +124,72 @@ it('uses the role returned by the server for Google login', async () => {
   await startGoogle('existing');
   await screen.findByRole('button', { name: 'Add staff' });
   expect(location.pathname).toBe('/admin');
+});
+it('places the Google button before the password form and opens the demo without signing in', async () => {
+  const user = userEvent.setup();
+  window.history.replaceState(null, '', '/login');
+  render(<App />);
+  const google = document.querySelector('.google-login')!;
+  expect(google.compareDocumentPosition(screen.getByLabelText('Email')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  await user.click(screen.getByRole('link', { name: 'Try demo' }));
+  await screen.findByLabelText('Demo role', {}, { timeout: 5000 });
+  expect(location.pathname).toBe('/demo');
+  expect(requests.every(r => r.path === '/auth/google' && !r.body)).toBe(true);
+  expect(sessionStorage.getItem('clinic-session')).toBeNull();
+});
+it('remembers the layout only after opt-in and erases it when withdrawn', async () => {
+  const user = userEvent.setup();
+  window.history.replaceState(null, '', '/demo');
+  const view = render(<App />);
+  await user.click(await screen.findByLabelText('Collapse sidebar'));
+  expect(document.cookie).toBe('');
+  await user.click(screen.getByRole('button', { name: 'Allow preferences' }));
+  expect(document.cookie).toContain('meditrack_sidebar=collapsed');
+  view.unmount();
+  render(<App />);
+  expect(screen.getByLabelText('Expand sidebar')).toBeTruthy();
+  expect(screen.queryByRole('complementary', { name: 'Cookies' })).toBeNull();
+  await user.click(screen.getByTitle('Account settings'));
+  await user.click(screen.getByText('Cookie preferences'));
+  await user.click(screen.getByLabelText(/Sidebar layout/));
+  await user.click(screen.getByText('Save preferences'));
+  expect(document.cookie).toBe('meditrack_choice=essential');
+  expect(requests).toEqual([]);
+});
+it('isolates all five demos, including admin changes, from a real stored session', async () => {
+  setSession('existing-session');
+  const user = userEvent.setup();
+  window.history.replaceState(null, '', '/demo');
+  render(<App />);
+  await user.click(screen.getByRole('button', { name: 'Essential only' }));
+  expect(document.cookie).toBe('meditrack_choice=essential');
+  for (const role of ['reception', 'clinician', 'manager', 'admin']) {
+    await user.selectOptions(await screen.findByLabelText('Demo role'), role);
+    expect(document.querySelector('.is-' + role)).toBeTruthy();
+  }
+  await user.click(screen.getByRole('button', { name: 'Add staff' }));
+  const dialog = within(screen.getByRole('dialog'));
+  expect(dialog.queryByLabelText('Initial password')).toBeNull();
+  await user.type(dialog.getByLabelText('Full name'), 'Demo Staff');
+  await user.type(dialog.getByLabelText('Email'), 'demo@example.test');
+  await user.click(dialog.getByText('Add demo staff'));
+  await screen.findByText('Demo Staff');
+  window.dispatchEvent(new Event('focus'));
+  expect(requests).toEqual([]);
+  expect(sessionStorage.getItem('clinic-session')).toBe('existing-session');
+});
+it('passes a fictional booking from patient to reception and clears it in a new demo', async () => {
+  const { DemoClinic } = await import('../src/features/demo/demoClinic');
+  const demo = new DemoClinic();
+  const id = demo.change(demo.user('patient'), 'book', {
+    doctorId: 'clinician', patientId: 'patient', visitType: 'Test visit',
+    date: '2099-12-01', timeSlot: '11:00 AM', reminderChannel: 'Email',
+  });
+  expect(demo.snapshot('reception').appointments.find(a => a.id === id)?.status).toBe('Pending');
+  demo.change(demo.user('reception'), 'status', { id, status: 'Scheduled' });
+  expect(demo.snapshot('patient').appointments.find(a => a.id === id)?.status).toBe('Scheduled');
+  expect(new DemoClinic().snapshot('patient').appointments.some(a => a.id === id)).toBe(false);
+  expect(requests).toEqual([]);
 });
 it('requires a completed patient profile after the first Google sign-in', async () => {
   await startGoogle('new');

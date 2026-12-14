@@ -25,6 +25,7 @@ import {
 import { MediTrackLogo } from '../../components/BrandLogo';
 import { BookingTransitionOverlay } from '../../components/BookingTransitionOverlay';
 import { useRouter } from '../../components/router';
+import { CookieSettingsButton } from '../../components/CookiePreferences';
 
 interface FaqItem {
   question: string;
@@ -228,6 +229,9 @@ export function LandingPage() {
                 </button>
                 <button type="button" className="ml-nav-link" onClick={() => scrollToSection('records')}>
                   CLINICS
+                </button>
+                <button type="button" className="ml-nav-link" onClick={() => navigate('/demo')}>
+                  Try demo
                 </button>
                 <button type="button" className="ml-nav-link" onClick={() => navigate('/login')}>
                   LOGIN
@@ -1099,7 +1103,7 @@ export function LandingPage() {
 
           <div className="ml-footer-bottom">
             <span>&copy; 2026 MediTrack Central Community Clinic // Site Design</span>
-            <span>Privacy Policy // Terms Of Service</span>
+            <CookieSettingsButton className="ml-footer-link" />
           </div>
         </div>
       </footer>

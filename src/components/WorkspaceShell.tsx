@@ -28,8 +28,9 @@ import {
 import { ModalDialog } from './ModalDialog';
 import { MediTrackEmblem, MediTrackLogo } from './BrandLogo';
 import { useRouter } from './router';
-import { useAuth } from '../features/auth/AuthContext';
-import { type UserRole } from '../features/auth/authTypes';
+import { useClinicStore } from '../features/clinic/clinicStore';
+import { labels, type UserRole } from '../features/auth/authTypes';
+import { CookieSettingsButton, usePreferences } from './CookiePreferences';
 
 export interface RoleNavItem {
   id: string;
@@ -94,10 +95,9 @@ export function WorkspaceShell({
   notificationContent,
   children,
 }: WorkspaceShellProps) {
-  const { user, signOut } = useAuth();
+  const { user, signOut, demo } = useClinicStore();
   const { navigate, goBack } = useRouter();
-  // Normal expanded sidebar on every page by default (collapsible if desired)
-  const [sidebarExpanded, setSidebarExpanded] = useState(true);
+  const { expanded: sidebarExpanded, toggleSidebar } = usePreferences();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
@@ -181,7 +181,7 @@ export function WorkspaceShell({
             className="mc2-collapse-btn"
             aria-label={sidebarExpanded ? 'Collapse sidebar' : 'Expand sidebar'}
             title={sidebarExpanded ? 'Collapse sidebar' : 'Expand sidebar'}
-            onClick={() => setSidebarExpanded((v) => !v)}
+            onClick={toggleSidebar}
           >
             {sidebarExpanded ? <PanelLeftClose size={16} /> : <PanelLeftOpen size={16} />}
           </button>
@@ -240,17 +240,29 @@ export function WorkspaceShell({
           <button
             type="button"
             className="mc2-nav-btn mc2-nav-btn--logout"
-            title="Log out"
+            title={demo ? 'Exit demo' : 'Log out'}
             onClick={signOut}
           >
             <LogOut size={18} strokeWidth={1.85} />
-            <span className="mc2-nav-btn__label">Log out</span>
+            <span className="mc2-nav-btn__label">{demo ? 'Exit demo' : 'Log out'}</span>
           </button>
         </div>
       </aside>
 
       {/* Main Column */}
       <div className="mc2-main-col">
+        {demo && (
+          <div className="demo-bar">
+            <strong>Demo</strong>
+            <span>Fictional data</span>
+            <select aria-label="Demo role" value={role}
+              onChange={event => demo.selectRole(event.target.value as UserRole)}>
+              {Object.entries(labels).map(([id, label]) =>
+                <option key={id} value={id}>{label}</option>)}
+            </select>
+            <button type="button" onClick={signOut}>Exit demo</button>
+          </div>
+        )}
         {/* Ultra-Minimal Topbar: Search on Left, ONLY Bell + Initials Circle on Right */}
         <header className="mc2-topbar">
           <div className="mc2-topbar__left">
@@ -341,6 +353,7 @@ export function WorkspaceShell({
           </>
         ) : null}
 
+        <CookieSettingsButton className="mc2-persona-row" />
         <button
           type="button"
           className="mc2-signout-btn"
@@ -350,7 +363,7 @@ export function WorkspaceShell({
           }}
         >
           <LogOut size={15} />
-          <span>Log out</span>
+          <span>{demo ? 'Exit demo' : 'Log out'}</span>
         </button>
       </ModalDialog>
 
