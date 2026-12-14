@@ -2,14 +2,14 @@ import { useState } from 'react';
 import { AlertTriangle, Download } from 'lucide-react';
 import { ClinicalAvatar } from '../../components/ClinicalAvatar';
 import { WorkspaceShell } from '../../components/WorkspaceShell';
-import { CLINICS, useClinicStore, type DoctorProfile } from './clinicStore';
+import { useClinicStore, type DoctorProfile } from './clinicStore';
 import { dateKey } from './calendarDates';
 import { createAppointmentReport, REPORT_STATUSES } from './managerReports';
 import './staff.css';
 import './management.css';
 
 export function ManagerWorkspace() {
-  const { appointments, doctors, updateDoctorDutyStatus } = useClinicStore();
+  const { audit,clinics:CLINICS, appointments, doctors, updateDoctorDutyStatus } = useClinicStore();
   const [view, setView] = useState('overview');
   const [search, setSearch] = useState('');
   const [clinic, setClinic] = useState('all');
@@ -44,9 +44,9 @@ export function ManagerWorkspace() {
 
   function exportReport() {
     const rows = [
-      ['Date', ...REPORT_STATUSES, 'Total'],
+      ['Date', 'Patients served', ...REPORT_STATUSES, 'Total'],
       ...report.days.map((day) => [
-        day.date,
+        day.date, day.served,
         ...REPORT_STATUSES.map((status) => day.counts[status]),
         day.total,
       ]),
@@ -79,7 +79,7 @@ export function ManagerWorkspace() {
       notificationContent={
         <p>
           {doctors.filter((entry) => entry.dutyStatus === 'On Leave').length}{' '}
-          clinicians on leave
+          health care specialists on leave
         </p>
       }
     >
@@ -87,7 +87,7 @@ export function ManagerWorkspace() {
         <div className="reception-page-heading">
           <h1>
             {view === 'roster'
-              ? 'Clinician Roster'
+              ? 'Health care specialist Roster'
               : view === 'reports'
                 ? 'Reports'
                 : 'Overview'}
@@ -105,6 +105,9 @@ export function ManagerWorkspace() {
         </div>
         {view === 'roster' ? (
           <div className="management-roster-grid">
+            {audit.length>0 && <details><summary>Roster changes</summary>
+              {audit.map(item=><p key={item.id}>{new Date(item.date).toLocaleString()} · {item.target} · {item.action}</p>)}
+            </details>}
             {roster.map((entry) => {
               const affected = appointments.filter(
                 (visit) =>
@@ -167,7 +170,7 @@ export function ManagerWorkspace() {
               );
             })}
             {!roster.length && (
-              <p className="reception-empty">No matching clinicians.</p>
+              <p className="reception-empty">No matching health care specialists.</p>
             )}
           </div>
         ) : (
@@ -186,12 +189,12 @@ export function ManagerWorkspace() {
                 </select>
               </label>
               <label className="management-field">
-                Clinician
+                Health care specialist
                 <select
                   value={doctor}
                   onChange={(event) => setDoctor(event.target.value)}
                 >
-                  <option value="all">All clinicians</option>
+                  <option value="all">All health care specialists</option>
                   {doctors.map((entry) => (
                     <option value={entry.id} key={entry.id}>
                       {entry.name}
@@ -280,7 +283,7 @@ export function ManagerWorkspace() {
                   <table className="management-table">
                     <thead>
                       <tr>
-                        <th>Date</th>
+                        <th>Date</th><th>Patients served</th>
                         {REPORT_STATUSES.map((status) => (
                           <th key={status}>{status}</th>
                         ))}
@@ -299,6 +302,7 @@ export function ManagerWorkspace() {
                               year: 'numeric',
                             })}
                           </td>
+                          <td>{day.served}</td>
                           {REPORT_STATUSES.map((status) => (
                             <td key={status}>{day.counts[status]}</td>
                           ))}
@@ -345,7 +349,7 @@ export function ManagerWorkspace() {
                   </div>
                 </section>
                 <section className="management-panel">
-                  <h2>Clinician appointments</h2>
+                  <h2>Health care specialist appointments</h2>
                   <div className="management-load-list">
                     {roster
                       .filter(
@@ -373,7 +377,7 @@ export function ManagerWorkspace() {
                         </div>
                       ))}
                     {!roster.length && (
-                      <p className="reception-empty">No matching clinicians.</p>
+                      <p className="reception-empty">No matching health care specialists.</p>
                     )}
                   </div>
                 </section>

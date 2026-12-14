@@ -5,7 +5,7 @@ import { Icon } from '../../components/Icons';
 import { ModalDialog } from '../../components/ModalDialog';
 import { Link, useRouter } from '../../components/router';
 import { AuthShowcase } from './AuthShowcase';
-import { useAuth } from './AuthContext';
+import { api, explain } from '../clinic/clinicApi';
 
 interface RegisterErrors {
   fullName?: string;
@@ -17,7 +17,10 @@ interface RegisterErrors {
 }
 
 export function RegisterPage() {
-  const { registerPreview } = useAuth();
+  const [dateOfBirth, setDateOfBirth] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  const [registered, setRegistered] = useState(false);
   const { goBack } = useRouter();
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
@@ -36,7 +39,7 @@ export function RegisterPage() {
   const passwordRef = useRef<HTMLInputElement>(null);
   const privacyRef = useRef<HTMLInputElement>(null);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const nextErrors: RegisterErrors = {};
 
@@ -45,7 +48,8 @@ export function RegisterPage() {
     if (!phone.trim()) nextErrors.phone = 'Enter your phone number.';
     if (!idNumber.trim()) nextErrors.idNumber = 'Enter your ID number.';
     if (password.length < 8) nextErrors.password = 'Use at least 8 characters.';
-    if (!acceptedPrivacy) nextErrors.acceptedPrivacy = 'Confirm the privacy notice to continue.';
+    if (!acceptedPrivacy)
+      nextErrors.acceptedPrivacy = 'Confirm the privacy notice to continue.';
 
     setErrors(nextErrors);
 
@@ -56,7 +60,30 @@ export function RegisterPage() {
     if (nextErrors.password) return passwordRef.current?.focus();
     if (nextErrors.acceptedPrivacy) return privacyRef.current?.focus();
 
-    registerPreview({ fullName, phone: email || phone, idNumber });
+    setBusy(true);
+    setMessage('');
+    try {
+      const result = await api<{ message: string }>(
+        '/auth/register',
+        {
+          fullName,
+          email,
+          phone,
+          patientId: idNumber,
+          dateOfBirth,
+          password,
+          acceptedPrivacy,
+        },
+        false,
+      );
+      setMessage(result.message);
+      setRegistered(true);
+      setPassword('');
+    } catch (err) {
+      setMessage(explain(err));
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -68,9 +95,20 @@ export function RegisterPage() {
       <div className="auth2-card">
         <AuthShowcase />
 
-        <main id="main-content" className="auth2-form-side" aria-labelledby="signup-heading">
+        <main
+          id="main-content"
+          className="auth2-form-side"
+          aria-labelledby="signup-heading"
+        >
           <div className="auth2-form-box auth2-form-box--wide">
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                marginBottom: 8,
+              }}
+            >
               <CapsuleLogoMark variant="dark" />
               <button type="button" className="mc2-back-btn" onClick={() => goBack('/')}>
                 <ArrowLeft size={15} strokeWidth={2} />
@@ -81,9 +119,9 @@ export function RegisterPage() {
             <h1 id="signup-heading" className="auth2-title">
               Sign Up
             </h1>
-            <span className="auth2-preview-status">Preview</span>
+            {message && <p role="alert">{message}</p>}
 
-            <form onSubmit={handleSubmit} noValidate>
+            <form onSubmit={handleSubmit} hidden={registered}>
               <div className="auth2-grid-2">
                 <div className="auth2-field">
                   <label htmlFor="reg-fullname">Full Name</label>
@@ -97,7 +135,8 @@ export function RegisterPage() {
                     aria-invalid={Boolean(errors.fullName)}
                     onChange={(e) => {
                       setFullName(e.target.value);
-                      if (errors.fullName) setErrors((p) => ({ ...p, fullName: undefined }));
+                      if (errors.fullName)
+                        setErrors((p) => ({ ...p, fullName: undefined }));
                     }}
                   />
                   {errors.fullName && <p className="auth2-error">{errors.fullName}</p>}
@@ -152,13 +191,25 @@ export function RegisterPage() {
                     aria-invalid={Boolean(errors.idNumber)}
                     onChange={(e) => {
                       setIdNumber(e.target.value);
-                      if (errors.idNumber) setErrors((p) => ({ ...p, idNumber: undefined }));
+                      if (errors.idNumber)
+                        setErrors((p) => ({ ...p, idNumber: undefined }));
                     }}
                   />
                   {errors.idNumber && <p className="auth2-error">{errors.idNumber}</p>}
                 </div>
               </div>
-
+              <div className="auth2-field">
+                <label htmlFor="dob">Date of birth</label>
+                <input
+                  id="dob"
+                  type="date"
+                  autoComplete="bday"
+                  required
+                  max={new Date().toISOString().slice(0, 10)}
+                  value={dateOfBirth}
+                  onChange={(e) => setDateOfBirth(e.target.value)}
+                />
+              </div>
               <div className="auth2-field">
                 <label htmlFor="reg-password">Password</label>
                 <div className="auth2-password-box">
@@ -172,7 +223,8 @@ export function RegisterPage() {
                     aria-invalid={Boolean(errors.password)}
                     onChange={(e) => {
                       setPassword(e.target.value);
-                      if (errors.password) setErrors((p) => ({ ...p, password: undefined }));
+                      if (errors.password)
+                        setErrors((p) => ({ ...p, password: undefined }));
                     }}
                   />
                   <button
@@ -216,7 +268,7 @@ export function RegisterPage() {
                 )}
               </div>
 
-              <button type="submit" className="auth2-btn-primary">
+              <button disabled={busy} type="submit" className="auth2-btn-primary">
                 Create Account
               </button>
             </form>
@@ -233,16 +285,17 @@ export function RegisterPage() {
 
       <ModalDialog
         open={privacyOpen}
-        title="Your Records, Your Control"
+        title="Privacy notice"
         onClose={() => setPrivacyOpen(false)}
       >
         <p>
-          MediClinicTrack separates operational scheduling from confidential clinical history.
-          Receptionists, managers and administrators only access booking and account metadata.
+          MediClinicTrack separates operational scheduling from confidential clinical
+          history. Reception handles bookings. Managers see activity reports.
+          Administrators manage sign-in access.
         </p>
         <p>
-          Medical notes, diagnoses and test results remain strictly restricted to authorised
-          clinicians caring for you.
+          Medical notes, diagnoses and test results remain strictly restricted to
+          authorised health care specialists caring for you.
         </p>
       </ModalDialog>
     </div>

@@ -1,77 +1,77 @@
-import { createContext, useContext, useState, type ReactNode } from 'react';
-import { DEMO_USERS, getInitials, ROLE_ROUTES, type MockUser, type UserRole } from './authTypes';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { useRouter } from '../../components/router';
+import { api, hasSession, setSession } from '../clinic/clinicApi';
+import { getInitials, ROLE_ROUTES, labels, type ClinicUser } from './authTypes';
 
-interface SignInInput {
-  role: UserRole;
-  identifier: string;
+type Account = { user: ClinicUser & { email: string } };
+function profile({ user }: Account): ClinicUser {
+  return {
+    ...user,
+    initials: getInitials(user.fullName),
+    roleLabel: labels[user.role],
+    workspaceName: user.clinicName,
+    identifier: user.email,
+  };
 }
-
-interface RegisterInput {
-  fullName: string;
-  phone: string;
-  idNumber: string;
+interface Auth {
+  user: ClinicUser | null;
+  loading: boolean;
+  signIn: (email: string, password: string) => Promise<void>;
+  signOut: () => Promise<void>;
 }
-
-interface AuthContextValue {
-  user: MockUser | null;
-  signInPreview: (input: SignInInput) => void;
-  registerPreview: (input: RegisterInput) => void;
-  switchRolePreview: (role: UserRole) => void;
-  signOut: () => void;
-}
-
-const AuthContext = createContext<AuthContextValue | null>(null);
-
+const Context = createContext<Auth | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<MockUser | null>(null);
+  const [user, setUser] = useState<ClinicUser | null>(null);
+  const [loading, setLoading] = useState(hasSession);
   const { navigate } = useRouter();
-
-  function signInPreview({ role, identifier }: SignInInput) {
-    const preset = DEMO_USERS[role];
-    const nextUser: MockUser = {
-      ...preset,
-      identifier: identifier.trim() || preset.identifier,
+  useEffect(() => {
+    let live = true;
+    function expire() {
+      setUser(null);
+      navigate('/login', { replace: true });
+    }
+    window.addEventListener('clinic-expired', expire);
+    if (hasSession())
+      api<Account>('/auth/me')
+        .then((data) => {
+          if (live) setUser(profile(data));
+        })
+        .catch(() => {
+          if (live) setSession('');
+        })
+        .finally(() => {
+          if (live) setLoading(false);
+        });
+    return () => {
+      live = false;
+      window.removeEventListener('clinic-expired', expire);
     };
-    setUser(nextUser);
-    navigate(ROLE_ROUTES[role]);
+  }, [navigate]);
+  async function signIn(email: string, password: string) {
+    const result = await api<Account & { token: string }>(
+      '/auth/login',
+      { email, password },
+      false,
+    );
+    setSession(result.token);
+    setUser(profile(result));
+    navigate(ROLE_ROUTES[result.user.role], { replace: true });
   }
-
-  function registerPreview({ fullName, phone, idNumber }: RegisterInput) {
-    const cleanName = fullName.trim() || DEMO_USERS.patient.fullName;
-    const nextUser: MockUser = {
-      ...DEMO_USERS.patient,
-      fullName: cleanName,
-      initials: getInitials(cleanName),
-      identifier: phone.trim() || idNumber.trim() || DEMO_USERS.patient.identifier,
-    };
-    setUser(nextUser);
-    navigate(ROLE_ROUTES.patient);
-  }
-
-  function switchRolePreview(role: UserRole) {
-    setUser(DEMO_USERS[role]);
-    navigate(ROLE_ROUTES[role]);
-  }
-
-  function signOut() {
+  async function signOut() {
+    const request = api('/auth/logout', {});
     setUser(null);
-    navigate('/login');
+    setSession('');
+    navigate('/login', { replace: true });
+    await request.catch(() => undefined);
   }
-
   return (
-    <AuthContext.Provider
-      value={{ user, signInPreview, registerPreview, switchRolePreview, signOut }}
-    >
+    <Context.Provider value={{ user, loading, signIn, signOut }}>
       {children}
-    </AuthContext.Provider>
+    </Context.Provider>
   );
 }
-
-export function useAuth(): AuthContextValue {
-  const ctx = useContext(AuthContext);
-  if (!ctx) {
-    throw new Error('useAuth must be used inside AuthProvider');
-  }
-  return ctx;
+export function useAuth() {
+  const value = useContext(Context);
+  if (!value) throw new Error('AuthProvider is missing.');
+  return value;
 }

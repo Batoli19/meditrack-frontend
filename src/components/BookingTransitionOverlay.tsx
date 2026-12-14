@@ -7,7 +7,7 @@ interface BookingTransitionOverlayProps {
 
 export function BookingTransitionOverlay({
   open,
-  label = 'Checking live clinician availability...',
+  label = 'Checking live health care specialist availability...',
 }: BookingTransitionOverlayProps) {
   if (!open) return null;
 

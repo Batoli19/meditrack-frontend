@@ -26,7 +26,6 @@ import { ModalDialog } from '../../components/ModalDialog';
 import type { UserRole } from '../auth/authTypes';
 import {
   ACTIVE_WEEK_DATES,
-  CLINICS,
   CLINIC_TIME_SLOTS,
   TODAY_ISO,
   useClinicStore,
@@ -73,8 +72,6 @@ const GRID_HOURS: Array<{
     slots: ['11:00 AM', '11:30 AM'],
     showNowLine: true,
   },
-  { hourLabel: '12:00', primarySlot: '12:00 PM', slots: ['12:00 PM'] },
-  { hourLabel: '13:00', primarySlot: '01:00 PM', slots: ['01:00 PM'] },
   {
     hourLabel: '14:00',
     primarySlot: '02:00 PM',
@@ -95,8 +92,6 @@ function short24h(slot: TimeSlot): string {
     '10:30 AM': '10:30',
     '11:00 AM': '11:00',
     '11:30 AM': '11:30',
-    '12:00 PM': '12:00',
-    '01:00 PM': '13:00',
     '02:00 PM': '14:00',
     '02:30 PM': '14:30',
     '03:00 PM': '15:00',
@@ -113,6 +108,7 @@ function pastelToneFor(status: AppointmentStatus): string {
       return 'is-mint is-checked-in';
     case 'Pending':
       return 'is-lavender is-pending';
+    case 'Missed':
     case 'Cancelled':
       return 'is-blush is-cancelled';
     default:
@@ -146,7 +142,7 @@ export function ScheduleCalendarSection({
   const usesGlassCalendar = isReception || isClinician;
   const today = usesGlassCalendar ? dateKey(new Date()) : TODAY_ISO;
   const {
-    doctors,
+    doctors,clinics:CLINICS,
     patients,
     appointments,
     isSlotTaken,
@@ -155,7 +151,6 @@ export function ScheduleCalendarSection({
     removeAppointment,
     updateAppointmentStatus,
     approveRequest,
-    logReminder,
     registerQuickPatient,
   } = useClinicStore();
 
@@ -191,9 +186,7 @@ export function ScheduleCalendarSection({
     dx: 0,
     dy: -120,
   });
-  const [sentReminders, setSentReminders] = useState<Record<string, string[]>>(
-    {},
-  );
+
 
   // Pending Requests Pop-Up Modal (replaces crowded right column!)
   const [requestsOpen, setRequestsOpen] = useState(false);
@@ -205,11 +198,11 @@ export function ScheduleCalendarSection({
   const [newPatientMode, setNewPatientMode] = useState(false);
   const [newPatName, setNewPatName] = useState('');
   const [newPatPhone, setNewPatPhone] = useState('');
-  const [newPatDob, setNewPatDob] = useState('1994-05-12');
+  const [newPatDob, setNewPatDob] = useState('');
   const [newPatId, setNewPatId] = useState('');
   const [newPatError, setNewPatError] = useState<string | null>(null);
-  const [patientId, setPatientId] = useState(patients[0]?.id ?? 'PT-2026-001');
-  const [doctorId, setDoctorId] = useState(doctors[0]?.id ?? 'doc-dube');
+  const [patientId, setPatientId] = useState('');
+  const [doctorId, setDoctorId] = useState(doctors[0]?.id ?? '');
   const [clinicName, setClinicName] = useState<string>(CLINICS[0]);
   const [bookingChannel, setBookingChannel] = useState<
     'Phone' | 'Walk-in' | 'Online'
@@ -217,7 +210,7 @@ export function ScheduleCalendarSection({
   const [bookDate, setBookDate] = useState(today);
   const [bookSlot, setBookSlot] = useState<TimeSlot>('10:00 AM');
   const [visitType, setVisitType] = useState('General Consultation');
-  const [reminderPref, setReminderPref] = useState<'SMS' | 'Email'>('SMS');
+  const [reminderPref, setReminderPref] = useState<'SMS' | 'Email'>('Email');
   const [formError, setFormError] = useState<string | null>(null);
   const [toast, setToast] = useState<{
     type: 'info' | 'error';
@@ -244,8 +237,6 @@ export function ScheduleCalendarSection({
     if (clinicFilter !== 'all' && (a.clinicName ?? CLINICS[0]) !== clinicFilter)
       return false;
     if (statusFilter !== 'all' && a.status !== statusFilter) return false;
-    if (role === 'patient' && a.patientId !== 'PT-2026-001') return false;
-    if (role === 'clinician' && a.doctorId !== 'doc-dube') return false;
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
       const doc = doctors.find((d) => d.id === a.doctorId);
@@ -327,24 +318,12 @@ export function ScheduleCalendarSection({
     }, 220);
   }
 
-  function handleSendReminder(channel: 'SMS' | 'Call' | 'Email') {
+  function handleSendReminder(channel: 'Call' | 'Email') {
     if (!selectedApt) return;
     if (isReception) {
       setContactDraft({ channel, appointment: selectedApt });
       return;
     }
-    logReminder(selectedApt.id, channel);
-    setSentReminders((prev) => {
-      const list = prev[selectedApt.id] ?? [];
-      if (list.includes(channel)) return prev;
-      return { ...prev, [selectedApt.id]: [...list, channel] };
-    });
-    setToast({
-      type: 'info',
-      text: isReception
-        ? `${channel} logged for ${selectedApt.patientName}.`
-        : `${channel} sent to ${selectedApt.patientName} and logged in outreach.`,
-    });
   }
 
   function openAddForSlot(
@@ -352,7 +331,8 @@ export function ScheduleCalendarSection({
     prefillDate: string,
     prefillSlot: TimeSlot,
   ) {
-    if (role === 'manager' || isClinician) return;
+    if(role==='manager'||isClinician)return;
+    if(!doctors.length){ setToast({type:'error',text:'No specialists available.'});return;}
     setDoctorId(prefillDoctorId);
     setBookDate(prefillDate);
     setBookSlot(
@@ -389,7 +369,7 @@ export function ScheduleCalendarSection({
     }
   }
 
-  function handleCellDrop(
+  async function handleCellDrop(
     e: DragEvent<HTMLDivElement>,
     target: { doctorId?: string; date?: string; timeSlot: TimeSlot },
   ) {
@@ -405,7 +385,7 @@ export function ScheduleCalendarSection({
     setDraggingId(null);
     setDragOverKey(null);
     if (!aptId) return;
-    const res = rescheduleAppointment(aptId, target);
+    const res = await rescheduleAppointment(aptId, target);
     if (!res.ok) {
       setToast({ type: 'error', text: res.error ?? 'Slot already occupied.' });
       return;
@@ -423,6 +403,7 @@ export function ScheduleCalendarSection({
   async function handleAddSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setFormError(null);
+    if(!patients.some(p=>p.id===patientId)){setFormError('Select a patient.');return;}
     const res = await bookAppointment({
       patientId,
       doctorId,
@@ -445,13 +426,13 @@ export function ScheduleCalendarSection({
     });
   }
 
-  function handleQuickRegisterPatient() {
+  async function handleQuickRegisterPatient() {
     setNewPatError(null);
-    if (!newPatName.trim() || !newPatPhone.trim()) {
-      setNewPatError('Enter full name and phone number first.');
+    if (!newPatName.trim() || !newPatPhone.trim() || !newPatDob || !newPatId.trim()) {
+      setNewPatError('Enter name, phone, ID and date of birth.');
       return;
     }
-    const res = registerQuickPatient({
+    const res = await registerQuickPatient({
       fullName: newPatName,
       phone: newPatPhone,
       dateOfBirth: newPatDob,
@@ -553,9 +534,7 @@ export function ScheduleCalendarSection({
   const activeDoc = selectedApt
     ? doctors.find((d) => d.id === selectedApt.doctorId)
     : undefined;
-  const activeReminders = selectedApt
-    ? (sentReminders[selectedApt.id] ?? [])
-    : [];
+
 
   return (
     <div className="cal-shell">
@@ -585,7 +564,7 @@ export function ScheduleCalendarSection({
                   className="cal-btn-dark"
                   onClick={() =>
                     openAddForSlot(
-                      doctorFilter === 'all' ? doctors[0].id : doctorFilter,
+                      doctorFilter === 'all' ? (doctors[0]?.id??'') : doctorFilter,
                       selectedDate,
                       '09:00 AM',
                     )
@@ -660,11 +639,11 @@ export function ScheduleCalendarSection({
           <div className="reception-calendar-filters">
             {isReception && (
               <select
-                aria-label="Filter by clinician"
+                aria-label="Filter by health care specialist"
                 value={doctorFilter}
                 onChange={(event) => setDoctorFilter(event.target.value)}
               >
-                <option value="all">All clinicians</option>
+                <option value="all">All health care specialists</option>
                 {doctors.map((doctor) => (
                   <option key={doctor.id} value={doctor.id}>
                     {doctor.name}
@@ -745,7 +724,7 @@ export function ScheduleCalendarSection({
                 type="button"
                 className="cal-btn-dark"
                 onClick={() =>
-                  openAddForSlot(doctors[0].id, selectedDate, '10:00 AM')
+                  openAddForSlot((doctors[0]?.id??''), selectedDate, '10:00 AM')
                 }
               >
                 <Plus size={14} />
@@ -757,8 +736,8 @@ export function ScheduleCalendarSection({
           {/* Sub-Header Date & View Bar */}
           <div className="cal-subbar">
             <div className="cal-month-group">
-              <strong>October 2026</strong>
-              <span>Oct 19, 2026 – Oct 23, 2026</span>
+              <strong>{displayDate(selectedDate)}</strong>
+              <span>{selectedDate}</span>
             </div>
 
             <div className="cal-controls">
@@ -766,7 +745,7 @@ export function ScheduleCalendarSection({
                 <button
                   type="button"
                   aria-label="Previous day"
-                  onClick={() => setSelectedDate('2026-10-20')}
+                  onClick={() => navigateCalendar(-1)}
                 >
                   <ChevronLeft size={13} />
                 </button>
@@ -779,7 +758,7 @@ export function ScheduleCalendarSection({
                 <button
                   type="button"
                   aria-label="Next day"
-                  onClick={() => setSelectedDate('2026-10-22')}
+                  onClick={() => navigateCalendar(1)}
                 >
                   <ChevronRight size={13} />
                 </button>
@@ -865,7 +844,7 @@ export function ScheduleCalendarSection({
                         onClick={() =>
                           openAddForSlot(
                             doctorFilter === 'all'
-                              ? doctors[0].id
+                              ? (doctors[0]?.id??'')
                               : doctorFilter,
                             date,
                             '09:00 AM',
@@ -981,7 +960,7 @@ export function ScheduleCalendarSection({
                               onClick={() => {
                                 if (cellApts.length === 0) {
                                   openAddForSlot(
-                                    doctors[0].id,
+                                    (doctors[0]?.id??''),
                                     d.iso,
                                     row.primarySlot,
                                   );
@@ -1099,7 +1078,7 @@ export function ScheduleCalendarSection({
                   </div>
                   <div className="cal-req-controls">
                     <select
-                      aria-label={`Clinician for ${req.patientName}`}
+                      aria-label={`Health care specialist for ${req.patientName}`}
                       value={chosenDoc}
                       onChange={(e) =>
                         setAssignMap((prev) => ({
@@ -1109,7 +1088,7 @@ export function ScheduleCalendarSection({
                       }
                     >
                       {doctors.map((d) => (
-                        <option key={d.id} value={d.id}>
+                        <option key={d.id} disabled={isSlotTaken(d.id,req.date,req.timeSlot,req.id)} value={d.id}>
                           {d.name}
                         </option>
                       ))}
@@ -1117,8 +1096,8 @@ export function ScheduleCalendarSection({
                     <button
                       type="button"
                       className="cal-btn-dark"
-                      onClick={() => {
-                        const res = approveRequest(req.id, chosenDoc);
+                      onClick={async () => {
+                        const res = await approveRequest(req.id, chosenDoc);
                         if (!res.ok) {
                           setToast({
                             type: 'error',
@@ -1137,17 +1116,17 @@ export function ScheduleCalendarSection({
                     <button
                       type="button"
                       className="cal-btn-outline"
-                      onClick={() => {
+                      onClick={async () => {
                         if (isReception) {
                           setDeclineReason('');
                           setDeclineTarget(req);
                           return;
                         }
-                        updateAppointmentStatus(
+                        if(!(await updateAppointmentStatus(
                           req.id,
                           'Cancelled',
                           'Declined',
-                        );
+                        )).ok)return;
                         setToast({
                           type: 'info',
                           text: `Declined ${req.patientName}.`,
@@ -1173,7 +1152,7 @@ export function ScheduleCalendarSection({
               patients.find((patient) => patient.id === id)?.fullName ?? '',
             );
             setDirectoryOpen(false);
-            openAddForSlot(doctors[0].id, selectedDate, '09:00 AM');
+            openAddForSlot((doctors[0]?.id??''), selectedDate, '09:00 AM');
           }}
         />
       )}
@@ -1196,14 +1175,14 @@ export function ScheduleCalendarSection({
         >
           <form
             className="hb-form-grid"
-            onSubmit={(event) => {
+            onSubmit={async(event) => {
               event.preventDefault();
               if (!declineTarget || !declineReason.trim()) return;
-              updateAppointmentStatus(
+              if(!(await updateAppointmentStatus(
                 declineTarget.id,
                 'Cancelled',
                 declineReason.trim(),
-              );
+              )).ok)return;
               setDeclineTarget(null);
               setToast({ type: 'info', text: 'Request declined.' });
             }}
@@ -1271,7 +1250,7 @@ export function ScheduleCalendarSection({
                   <dd>{selectedApt.timeSlot}</dd>
                 </div>
                 <div>
-                  <dt>Clinician</dt>
+                  <dt>Health care specialist</dt>
                   <dd>{activeDoc?.name ?? 'Unassigned'}</dd>
                 </div>
                 <div>
@@ -1295,9 +1274,9 @@ export function ScheduleCalendarSection({
               {editingAppointment ? (
                 <form
                   className="reception-reschedule-form"
-                  onSubmit={(event) => {
+                  onSubmit={async(event) => {
                     event.preventDefault();
-                    const result = rescheduleAppointment(selectedApt.id, {
+                    const result = await rescheduleAppointment(selectedApt.id, {
                       date: moveDate,
                       timeSlot: moveSlot,
                     });
@@ -1367,8 +1346,8 @@ export function ScheduleCalendarSection({
                     <button
                       type="button"
                       className="cal-btn-dark"
-                      onClick={() => {
-                        const result = approveRequest(
+                      onClick={async () => {
+                        const result = await approveRequest(
                           selectedApt.id,
                           selectedApt.doctorId,
                         );
@@ -1387,12 +1366,12 @@ export function ScheduleCalendarSection({
                       Confirm appointment
                     </button>
                   )}
-                  {selectedApt.status === 'Scheduled' && (
+                  {selectedApt.status === 'Scheduled' && selectedApt.date<=today && (
                     <button
                       type="button"
                       className="cal-btn-dark"
-                      onClick={() => {
-                        updateAppointmentStatus(selectedApt.id, 'Checked In');
+                      onClick={async () => {
+                        if(!(await updateAppointmentStatus(selectedApt.id, 'Checked In')).ok)return;
                         setSelectedApt(null);
                         setToast({ type: 'info', text: 'Patient checked in.' });
                       }}
@@ -1401,7 +1380,7 @@ export function ScheduleCalendarSection({
                       Check in
                     </button>
                   )}
-                  {!['Cancelled', 'Completed'].includes(selectedApt.status) && (
+                  {['Scheduled','Pending'].includes(selectedApt.status) && (
                     <button
                       type="button"
                       className="cal-btn-outline"
@@ -1421,10 +1400,6 @@ export function ScheduleCalendarSection({
                   <Phone size={16} />
                   Log call
                 </button>
-                <button type="button" onClick={() => handleSendReminder('SMS')}>
-                  <MessageSquare size={16} />
-                  SMS
-                </button>
                 <button
                   type="button"
                   onClick={() => handleSendReminder('Email')}
@@ -1436,13 +1411,14 @@ export function ScheduleCalendarSection({
               <button
                 type="button"
                 className="reception-remove"
-                onClick={() => {
-                  removeAppointment(selectedApt.id);
+                disabled={!['Pending','Scheduled'].includes(selectedApt.status)}
+                onClick={async () => {
+                  if(!(await removeAppointment(selectedApt.id)).ok)return;
                   setSelectedApt(null);
                 }}
               >
                 <Trash2 size={14} />
-                Remove appointment
+                Cancel appointment
               </button>
             </>
           )}
@@ -1490,8 +1466,8 @@ export function ScheduleCalendarSection({
 
             <div className="mc2-genie-meta">
               <div>
-                <span>Clinician</span>
-                <strong>{activeDoc?.name ?? 'Assigned Clinician'}</strong>
+                <span>Health care specialist</span>
+                <strong>{activeDoc?.name ?? 'Assigned Health care specialist'}</strong>
               </div>
               <div>
                 <span>Status</span>
@@ -1503,60 +1479,6 @@ export function ScheduleCalendarSection({
               </div>
             </div>
 
-            {/* Real-Time Reminders (logs directly to People Contacted & Emails Sent!) */}
-            <div className="mc2-genie-reminders">
-              <span className="mc2-genie-section-label">
-                Send Patient Reminder (Real-Time)
-              </span>
-              <div className="mc2-reminder-grid">
-                <button
-                  type="button"
-                  className={`mc2-rem-btn ${activeReminders.includes('SMS') ? 'is-sent' : ''}`}
-                  onClick={() => handleSendReminder('SMS')}
-                >
-                  {activeReminders.includes('SMS') ? (
-                    <Check size={15} />
-                  ) : (
-                    <MessageSquare size={15} />
-                  )}
-                  <span>
-                    {activeReminders.includes('SMS') ? 'SMS Sent' : 'Send SMS'}
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  className={`mc2-rem-btn ${activeReminders.includes('Call') ? 'is-sent' : ''}`}
-                  onClick={() => handleSendReminder('Call')}
-                >
-                  {activeReminders.includes('Call') ? (
-                    <Check size={15} />
-                  ) : (
-                    <Phone size={15} />
-                  )}
-                  <span>
-                    {activeReminders.includes('Call')
-                      ? 'Called'
-                      : 'Call Patient'}
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  className={`mc2-rem-btn ${activeReminders.includes('Email') ? 'is-sent' : ''}`}
-                  onClick={() => handleSendReminder('Email')}
-                >
-                  {activeReminders.includes('Email') ? (
-                    <Check size={15} />
-                  ) : (
-                    <Mail size={15} />
-                  )}
-                  <span>
-                    {activeReminders.includes('Email')
-                      ? 'Email Sent'
-                      : 'Send Email'}
-                  </span>
-                </button>
-              </div>
-            </div>
 
             <div className="mc2-genie-foot">
               <div className="mc2-genie-foot__left">
@@ -1564,8 +1486,8 @@ export function ScheduleCalendarSection({
                   <button
                     type="button"
                     className="cal-btn-dark"
-                    onClick={() => {
-                      updateAppointmentStatus(selectedApt.id, 'Scheduled');
+                    onClick={async () => {
+                      if(!(await updateAppointmentStatus(selectedApt.id, 'Scheduled')).ok)return;
                       closeGenieModal();
                     }}
                   >
@@ -1576,8 +1498,8 @@ export function ScheduleCalendarSection({
                   <button
                     type="button"
                     className="cal-btn-dark"
-                    onClick={() => {
-                      updateAppointmentStatus(selectedApt.id, 'Checked In');
+                    onClick={async () => {
+                      if(!(await updateAppointmentStatus(selectedApt.id, 'Checked In')).ok)return;
                       closeGenieModal();
                     }}
                   >
@@ -1587,8 +1509,8 @@ export function ScheduleCalendarSection({
                 <button
                   type="button"
                   className="hb-btn-danger-soft"
-                  onClick={() => {
-                    removeAppointment(selectedApt.id);
+                  onClick={async () => {
+                    if(!(await removeAppointment(selectedApt.id)).ok)return;
                     closeGenieModal();
                   }}
                 >
@@ -1704,7 +1626,7 @@ export function ScheduleCalendarSection({
 
           <div className="hb-two-col">
             <div className="hb-modal-field">
-              <label htmlFor="add-doc">Clinician</label>
+              <label htmlFor="add-doc">Health care specialist</label>
               <select
                 id="add-doc"
                 value={doctorId}
@@ -1735,7 +1657,7 @@ export function ScheduleCalendarSection({
                 >
                   {ACTIVE_WEEK_DATES.map((d) => (
                     <option key={d.iso} value={d.iso}>
-                      {d.label}, Oct 2026
+                      {d.label}
                     </option>
                   ))}
                 </select>

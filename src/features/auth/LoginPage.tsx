@@ -1,49 +1,37 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { CapsuleLogoMark } from '../../components/BrandLogo';
-import { GoogleMark, Icon } from '../../components/Icons';
+import { Icon } from '../../components/Icons';
 import { ModalDialog } from '../../components/ModalDialog';
 import { Link, useRouter } from '../../components/router';
 import { AuthShowcase } from './AuthShowcase';
 import { useAuth } from './AuthContext';
-import { type UserRole } from './authTypes';
+import { api, explain } from '../clinic/clinicApi';
+const fragment = new URLSearchParams(location.hash.slice(1));
+let recovery = fragment.get('type') === 'recovery' ? fragment.get('access_token') : null;
+if (fragment.has('access_token')) history.replaceState(null, '', location.pathname);
 
 interface FieldErrors {
   identifier?: string;
   password?: string;
 }
 
-const ROLE_OPTIONS: Array<{ value: UserRole; label: string; email: string }> = [
-  { value: 'patient', label: 'Patient', email: 'naledi.mokoena@mediclinic.bw' },
-  { value: 'reception', label: 'Reception', email: 'sarah.molefe@mediclinic.bw' },
-  { value: 'clinician', label: 'Clinician', email: 'dr.dube@mediclinic.bw' },
-  { value: 'manager', label: 'Manager', email: 'neo.phiri@mediclinic.bw' },
-  { value: 'admin', label: 'Admin', email: 'admin@mediclinic.bw' },
-];
-
 export function LoginPage() {
-  const { signInPreview } = useAuth();
+  const { signIn } = useAuth();
   const { goBack } = useRouter();
-  const [selectedRole, setSelectedRole] = useState<UserRole>('reception');
-  const [identifier, setIdentifier] = useState<string>('sarah.molefe@mediclinic.bw');
-  const [password, setPassword] = useState<string>('SamplePass1');
+  const [identifier, setIdentifier] = useState('');
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
-  const [forgotOpen, setForgotOpen] = useState(false);
+  const [forgotOpen, setForgotOpen] = useState(Boolean(recovery));
+  const [replacement, setReplacement] = useState('');
 
   const identifierRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
 
-  function handleRoleSelect(role: UserRole) {
-    setSelectedRole(role);
-    const preset = ROLE_OPTIONS.find((r) => r.value === role);
-    if (preset) {
-      setIdentifier(preset.email);
-    }
-    setErrors({});
-  }
-
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const nextErrors: FieldErrors = {};
 
@@ -68,7 +56,15 @@ export function LoginPage() {
       return;
     }
 
-    signInPreview({ role: selectedRole, identifier });
+    setBusy(true);
+    setMessage('');
+    try {
+      await signIn(identifier.trim(), password);
+    } catch (err) {
+      setMessage(explain(err));
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -80,9 +76,20 @@ export function LoginPage() {
       <div className="auth2-card">
         <AuthShowcase />
 
-        <main id="main-content" className="auth2-form-side" aria-labelledby="login-heading">
+        <main
+          id="main-content"
+          className="auth2-form-side"
+          aria-labelledby="login-heading"
+        >
           <div className="auth2-form-box">
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                marginBottom: 8,
+              }}
+            >
               <CapsuleLogoMark variant="dark" />
               <button type="button" className="mc2-back-btn" onClick={() => goBack('/')}>
                 <ArrowLeft size={15} strokeWidth={2} />
@@ -93,21 +100,11 @@ export function LoginPage() {
             <h1 id="login-heading" className="auth2-title">
               Login
             </h1>
-            <span className="auth2-preview-status">Preview</span>
-
-            <div className="auth2-role-bar" role="group" aria-label="Preview workspace role">
-              {ROLE_OPTIONS.map((opt) => (
-                <button
-                  key={opt.value}
-                  type="button"
-                  className={`auth2-role-chip ${selectedRole === opt.value ? 'is-active' : ''}`}
-                  aria-pressed={selectedRole === opt.value}
-                  onClick={() => handleRoleSelect(opt.value)}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
+            {message && (
+              <p className="auth2-error" role="alert">
+                {message}
+              </p>
+            )}
 
             <form onSubmit={handleSubmit} noValidate>
               <div className="auth2-field">
@@ -148,7 +145,9 @@ export function LoginPage() {
                     placeholder="Enter your password"
                     value={password}
                     aria-invalid={Boolean(errors.password)}
-                    aria-describedby={errors.password ? 'login-password-error' : undefined}
+                    aria-describedby={
+                      errors.password ? 'login-password-error' : undefined
+                    }
                     onChange={(e) => {
                       setPassword(e.target.value);
                       if (errors.password) {
@@ -183,17 +182,8 @@ export function LoginPage() {
                 </button>
               </div>
 
-              <button type="submit" className="auth2-btn-primary">
+              <button disabled={busy} type="submit" className="auth2-btn-primary">
                 Log In
-              </button>
-
-              <button
-                type="button"
-                className="auth2-btn-google"
-                disabled
-              >
-                <GoogleMark />
-                <span>Google · Not connected</span>
               </button>
             </form>
 
@@ -210,11 +200,68 @@ export function LoginPage() {
       <ModalDialog
         open={forgotOpen}
         title="Reset your password"
-        onClose={() => setForgotOpen(false)}
+        onClose={() => {
+          recovery = null;
+          setForgotOpen(false);
+        }}
       >
-        <p>
-          Contact reception for patient account access, or your administrator for staff access.
-        </p>
+        <form
+          className="auth2-field"
+          onSubmit={async (event) => {
+            event.preventDefault();
+            setBusy(true);
+            setMessage('');
+            try {
+              if (recovery) {
+                await api(
+                  '/auth/reset',
+                  { accessToken: recovery, password: replacement },
+                  false,
+                );
+                recovery = null;
+                setReplacement('');
+                setMessage('Password updated. Log in.');
+              } else {
+                await api('/auth/recover', { email: identifier }, false);
+                setMessage('If registered, check your email.');
+              }
+              setForgotOpen(false);
+            } catch (err) {
+              setMessage(explain(err));
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          {recovery ? (
+            <label>
+              New password
+              <input
+                type="password"
+                autoComplete="new-password"
+                minLength={8}
+                required
+                value={replacement}
+                onChange={(e) => setReplacement(e.target.value)}
+              />
+            </label>
+          ) : (
+            <label>
+              Email
+              <input
+                type="email"
+                autoComplete="email"
+                required
+                value={identifier}
+                onChange={(e) => setIdentifier(e.target.value)}
+              />
+            </label>
+          )}
+          {message && <p role="alert">{message}</p>}
+          <button className="auth2-btn-primary" disabled={busy}>
+            {recovery ? 'Save password' : 'Send reset link'}
+          </button>
+        </form>
       </ModalDialog>
     </div>
   );

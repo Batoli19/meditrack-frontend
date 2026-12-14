@@ -29,7 +29,7 @@ import { ModalDialog } from './ModalDialog';
 import { MediTrackEmblem, MediTrackLogo } from './BrandLogo';
 import { useRouter } from './router';
 import { useAuth } from '../features/auth/AuthContext';
-import { DEMO_USERS, type UserRole } from '../features/auth/authTypes';
+import { type UserRole } from '../features/auth/authTypes';
 
 export interface RoleNavItem {
   id: string;
@@ -57,7 +57,7 @@ export const ROLE_NAV_ITEMS: Record<UserRole, RoleNavItem[]> = {
   ],
   manager: [
     { id: 'overview', label: 'Overview', icon: LayoutDashboard },
-    { id: 'roster', label: 'Clinician Roster', icon: CalendarClock },
+    { id: 'roster', label: 'Health care specialist Roster', icon: CalendarClock },
     { id: 'reports', label: 'Reports', icon: BarChart3 },
   ],
   admin: [
@@ -66,7 +66,6 @@ export const ROLE_NAV_ITEMS: Record<UserRole, RoleNavItem[]> = {
   ],
 };
 
-const ALL_ROLES: UserRole[] = ['reception', 'clinician', 'patient', 'manager', 'admin'];
 
 interface WorkspaceShellProps {
   role: UserRole;
@@ -88,14 +87,14 @@ export function WorkspaceShell({
   onSelectView,
   searchValue = '',
   onSearchChange,
-  searchPlaceholder = 'Search schedule, patient, or clinician...',
+  searchPlaceholder = 'Search schedule, patient, or health care specialist...',
   pendingCount = 0,
   glassTheme = false,
   notificationTitle = 'Clinic Activity',
   notificationContent,
   children,
 }: WorkspaceShellProps) {
-  const { user, switchRolePreview, signOut } = useAuth();
+  const { user, signOut } = useAuth();
   const { navigate, goBack } = useRouter();
   // Normal expanded sidebar on every page by default (collapsible if desired)
   const [sidebarExpanded, setSidebarExpanded] = useState(true);
@@ -112,7 +111,7 @@ export function WorkspaceShell({
     }
   }, [activeView]);
 
-  const activeUser = user && user.role === role ? user : DEMO_USERS[role];
+  const activeUser = user!;
   const navItems = ROLE_NAV_ITEMS[role];
 
   function handleNav(id: string) {
@@ -221,7 +220,7 @@ export function WorkspaceShell({
           <button
             type="button"
             className="mc2-nav-btn"
-            title={role === 'patient' ? 'Account settings' : 'Settings & Switch Persona'}
+            title={role === 'patient' ? 'Account settings' : 'Account settings'}
             onClick={() => setSettingsOpen(true)}
           >
             <Settings size={18} strokeWidth={1.85} />
@@ -302,10 +301,10 @@ export function WorkspaceShell({
             <button
               type="button"
               className="mc2-initials-btn"
-              aria-label={`${activeUser.initials} — ${role === 'patient' ? 'Account settings' : 'Settings & Switch Persona'}`}
+              aria-label={`${activeUser.initials} — ${role === 'patient' ? 'Account settings' : 'Account settings'}`}
               title={role === 'patient'
                 ? `${activeUser.fullName} — Account settings`
-                : `${activeUser.fullName} (${activeUser.roleLabel}) — click to switch persona or sign out`}
+                : `${activeUser.fullName} (${activeUser.roleLabel}) — Account settings`}
               onClick={() => setSettingsOpen(true)}
             >
               {activeUser.initials}
@@ -318,7 +317,6 @@ export function WorkspaceShell({
         </main>
       </div>
 
-      {/* Patients manage their own account; staff retain the existing preview controls. */}
       <ModalDialog
         open={settingsOpen}
         title={`${activeUser.fullName} (${activeUser.roleLabel})`}
@@ -341,29 +339,7 @@ export function WorkspaceShell({
               <ChevronRight size={15} aria-hidden="true" />
             </button>
           </>
-        ) : (
-          <>
-            <div className="mc2-persona-list">
-              {ALL_ROLES.map((r) => (
-                <button
-                  key={r}
-                  type="button"
-                  className={`mc2-persona-row ${r === role ? 'is-active' : ''}`}
-                  onClick={() => {
-                    setSettingsOpen(false);
-                    switchRolePreview(r);
-                  }}
-                >
-                  <span className="mc2-persona-row__badge">{DEMO_USERS[r].initials}</span>
-                  <div>
-                    <strong>{DEMO_USERS[r].roleLabel}</strong>
-                  </div>
-                  <ChevronRight size={15} />
-                </button>
-              ))}
-            </div>
-          </>
-        )}
+        ) : null}
 
         <button
           type="button"
@@ -404,7 +380,7 @@ export function WorkspaceShell({
       >
         {role === 'manager' ? (
           <>
-            <p>Reports use the selected dates, clinic and clinician.</p>
+            <p>Reports use the selected dates, clinic and health care specialist.</p>
             <p>Roster changes show appointments that need rescheduling.</p>
           </>
         ) : role === 'admin' ? (
@@ -421,7 +397,7 @@ export function WorkspaceShell({
         ) : role === 'patient' ? (
           <>
             <p>
-              <strong>Book Visit:</strong> Choose your clinic, clinician, date and time,
+              <strong>Book Visit:</strong> Choose your clinic, health care specialist, date and time,
               review the details, then confirm your request. Reception confirms the appointment.
             </p>
             <p>

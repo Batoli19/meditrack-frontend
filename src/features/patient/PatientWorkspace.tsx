@@ -16,9 +16,7 @@ import { WorkspaceShell } from '../../components/WorkspaceShell';
 import { ModalDialog } from '../../components/ModalDialog';
 import { ClinicalAvatar } from '../../components/ClinicalAvatar';
 import { useAuth } from '../auth/AuthContext';
-import { DEMO_USERS } from '../auth/authTypes';
 import {
-  CLINICS,
   CLINIC_TIME_SLOTS,
   useClinicStore,
   type ClinicAppointment,
@@ -55,7 +53,7 @@ export function PatientWorkspace() {
   const today = dateKey(now);
   const { user } = useAuth();
   const {
-    doctors,
+    doctors,clinics:CLINICS,reminderLogs,mailEnabled,
     patients,
     appointments,
     isSlotTaken,
@@ -64,13 +62,13 @@ export function PatientWorkspace() {
     cancelAppointment,
     updatePatientProfile,
   } = useClinicStore();
-  const activeUser = user?.role === 'patient' ? user : DEMO_USERS.patient;
-  // The current auth preview uses this fixture. Real authenticated ownership is a backend integration task.
-  const selfPatient = patients.find((patient) => patient.id === 'PT-2026-001');
+  const activeUser=user!;
+  const selfPatient=patients.find(patient=>patient.id===activeUser.id);
   const [view, setView] = useState('my-overview');
   const [search, setSearch] = useState('');
   const [clinicName, setClinicName] = useState<ClinicName>(CLINICS[0]);
-  const [doctorId, setDoctorId] = useState(doctors[0]?.id ?? '');
+  const providers = doctors.filter(d=>d.clinicName===clinicName && d.dutyStatus!=='On Leave');
+  const [doctorId,setDoctorId]=useState(providers[0]?.id??'');
   const [visitType, setVisitType] = useState('General Consultation');
   const [bookDate, setBookDate] = useState(today);
   const [bookSlot, setBookSlot] = useState<TimeSlot | ''>('');
@@ -83,7 +81,7 @@ export function PatientWorkspace() {
     text: string;
   } | null>(null);
   const [phone, setPhone] = useState(selfPatient?.phone ?? '');
-  const [email, setEmail] = useState(selfPatient?.email ?? '');
+  const email=selfPatient?.email??'';
   const [dashboardReminders, setDashboardReminders] = useState(
     selfPatient?.dashboardRemindersEnabled ?? true,
   );
@@ -113,7 +111,7 @@ export function PatientWorkspace() {
       .toLowerCase()
       .includes(search.trim().toLowerCase());
   });
-  const chosenDoctor = doctors.find((doctor) => doctor.id === doctorId);
+  const chosenDoctor = providers.find(d=>d.id===doctorId);
   const openSlots =
     chosenDoctor?.dutyStatus === 'On Leave'
       ? []
@@ -146,6 +144,7 @@ export function PatientWorkspace() {
 
   function selectClinic(clinic: ClinicName) {
     setClinicName(clinic);
+    setDoctorId(doctors.find(d=>d.clinicName===clinic && d.dutyStatus!=='On Leave')?.id??'');
     setBookSlot('');
     setMessage(null);
   }
@@ -206,17 +205,18 @@ export function PatientWorkspace() {
     }
   }
 
-  function saveProfile(event: FormEvent) {
+  async function saveProfile(event:FormEvent){
     event.preventDefault();
     if (!selfPatient) return;
-    updatePatientProfile(selfPatient.id, {
+    const result=await updatePatientProfile(selfPatient.id,{
       phone: phone.trim(),
       email: email.trim(),
       dashboardRemindersEnabled: dashboardReminders,
       emailRemindersEnabled: emailReminders,
     });
+    if(!result.ok) return;
     setMessage({
-      text: 'Preferences saved for this session.',
+      text:'Preferences saved.',
     });
   }
 
@@ -231,28 +231,17 @@ export function PatientWorkspace() {
     <div className="patient-reminders">
       {!remindersEnabled ? (
         <p>Dashboard reminders are off.</p>
-      ) : myVisits.length === 0 ? (
-        <p>You have no upcoming appointments.</p>
-      ) : (
-        myVisits.map((appointment) => (
-          <article className="patient-reminder" key={appointment.id}>
-            <span className="patient-soft-icon">
-              <Bell size={18} />
-            </span>
-            <div>
-              <strong>
-                {appointment.status === 'Pending'
-                  ? 'Awaiting confirmation'
-                  : 'Upcoming appointment'}
-              </strong>
-              <p>{appointment.visitType}</p>
-              <span>
-                {formatDate(appointment.date)} · {appointment.timeSlot}
-              </span>
-              <span>{appointment.clinicName ?? CLINICS[0]}</span>
+      ) : !reminderLogs.length ? <p>No alerts.</p> : (
+        reminderLogs.map(alert=>{
+          const visit=appointments.find(a=>a.id===alert.appointmentId);
+          return <article className="patient-reminder" key={alert.id}>
+            <Bell size={18} aria-hidden="true" />
+            <div><strong>{alert.subject}</strong>
+              <p>{new Date(alert.sentAt).toLocaleString('en-GB')}</p>
+              {visit?.declineReason && alert.subject==='Request declined' && <span>{visit.declineReason}</span>}
             </div>
-          </article>
-        ))
+          </article>;
+        })
       )}
     </div>
   );
@@ -269,7 +258,7 @@ export function PatientWorkspace() {
       }}
       searchPlaceholder="Search your appointments"
       glassTheme
-      pendingCount={remindersEnabled ? myVisits.length : 0}
+      pendingCount={remindersEnabled?reminderLogs.length:0}
       notificationTitle="Your reminders"
       notificationContent={reminderContent}
     >
@@ -370,6 +359,10 @@ export function PatientWorkspace() {
                   <Plus size={16} /> Book a visit
                 </button>
               </div>
+              {appointments.some(a=>a.declineReason) && <details>
+                <summary>Declined requests</summary>
+                {appointments.filter(a=>a.declineReason).map(a=><p key={a.id}>{formatDate(a.date)} · {a.timeSlot} · {a.declineReason}</p>)}
+              </details>}
               <div className="patient-appointment-grid">
                 {visibleVisits.map((appointment) => {
                   const doctor = doctors.find(
@@ -393,23 +386,21 @@ export function PatientWorkspace() {
                               : 'Confirmed'}
                         </span>
                         <span className="patient-appointment-ref">
-                          {appointment.id}
+                          {appointment.id.slice(0,8)}
                         </span>
                       </div>
                       <div className="patient-appointment-doctor">
                         <ClinicalAvatar
                           portrait={
-                            doctor?.id === 'doc-dube'
-                              ? '/assets/patient/doctor-portrait.jpg'
-                              : doctor?.portrait
+                            doctor?.portrait
                           }
                           initials={doctor?.initials ?? 'DR'}
-                          name={doctor?.name ?? 'Clinician'}
+                          name={doctor?.name ?? 'Health care specialist'}
                           size={54}
                         />
                         <div>
                           <h3>{appointment.visitType}</h3>
-                          <p>{doctor?.name ?? 'Clinician to be assigned'}</p>
+                          <p>{doctor?.name ?? 'Health care specialist to be assigned'}</p>
                         </div>
                       </div>
                       <div className="patient-appointment-meta">
@@ -426,13 +417,13 @@ export function PatientWorkspace() {
                           <MapPin size={15} />{' '}
                           {appointment.clinicName ?? CLINICS[0]}
                         </span>
-                        <button
+                        {appointment.status!=='Checked In' && <button
                           type="button"
                           aria-label={`Reschedule ${appointment.visitType} on ${appointment.date}`}
                           onClick={() => openManage(appointment)}
                         >
                           <CalendarClock size={14} /> Reschedule
-                        </button>
+                        </button>}
                       </div>
                     </article>
                   );
@@ -488,7 +479,7 @@ export function PatientWorkspace() {
                   </select>
                 </label>
                 <label className="patient-field" htmlFor="patient-clinician">
-                  Preferred clinician
+                  Preferred health care specialist
                   <select
                     id="patient-clinician"
                     name="doctorId"
@@ -499,7 +490,8 @@ export function PatientWorkspace() {
                     }}
                     required
                   >
-                    {doctors.map((doctor) => (
+                    {!chosenDoctor && <option value="">{providers.length?'Select a specialist':'No specialists available'}</option>}
+                    {providers.map((doctor) => (
                       <option
                         key={doctor.id}
                         value={doctor.id}
@@ -557,8 +549,7 @@ export function PatientWorkspace() {
                 </div>
                 {openSlots.length === 0 && (
                   <p className="patient-inline-error" role="status">
-                    No times are available. Please choose another date or
-                    clinician.
+                    No available times.
                   </p>
                 )}
                 <div className="patient-request-summary">
@@ -623,7 +614,7 @@ export function PatientWorkspace() {
                     autoComplete="email"
                     value={email}
                     required={emailReminders}
-                    onChange={(event) => setEmail(event.target.value)}
+                    readOnly
                   />
                 </label>
               </section>
@@ -651,11 +642,12 @@ export function PatientWorkspace() {
                     <Mail size={20} />
                   </span>
                   <span className="patient-preference-copy">
-                    <strong>Email reminders</strong>
+                    <strong>{mailEnabled?'Email reminders':'Email unavailable'}</strong>
                   </span>
                   <input
                     type="checkbox"
                     role="switch"
+                    disabled={!mailEnabled && !emailReminders}
                     checked={emailReminders}
                     onChange={(event) =>
                       setEmailReminders(event.target.checked)
@@ -718,7 +710,7 @@ export function PatientWorkspace() {
             <dd>{clinicName}</dd>
           </div>
           <div>
-            <dt>Clinician</dt>
+            <dt>Health care specialist</dt>
             <dd>{chosenDoctor?.name}</dd>
           </div>
           <div>
@@ -812,7 +804,7 @@ export function PatientWorkspace() {
               type="button"
               className="patient-button"
               disabled={!moveSlot || !isFutureSlot(moveDate, moveSlot, now)}
-              onClick={() => {
+               onClick={async () => {
                 if (
                   !moveSlot ||
                   !isFutureSlot(moveDate, moveSlot, new Date())
@@ -820,7 +812,7 @@ export function PatientWorkspace() {
                   setManageError('Choose a future date and time.');
                   return;
                 }
-                const result = rescheduleAppointment(manageVisit.id, {
+                const result = await rescheduleAppointment(manageVisit.id, {
                   date: moveDate,
                   timeSlot: moveSlot,
                 });
@@ -830,11 +822,11 @@ export function PatientWorkspace() {
                 }
                 setManageVisit(null);
                 setMessage({
-                  text: `Visit moved to ${formatDate(moveDate)} at ${moveSlot}.`,
+                  text: `New time requested for ${formatDate(moveDate)} at ${moveSlot}.`,
                 });
               }}
             >
-              Save new time
+              Request new time
             </button>
             <div className="patient-cancel-area">
               <label className="patient-field" htmlFor="patient-cancel-reason">
@@ -852,12 +844,13 @@ export function PatientWorkspace() {
               <button
                 type="button"
                 className="patient-cancel-button"
-                onClick={() => {
-                  cancelAppointment(
+                onClick={async () => {
+                  const result=await cancelAppointment(
                     manageVisit.id,
                     cancelReason,
                     manageVisit.date === today,
                   );
+                  if(!result.ok) return;
                   setManageVisit(null);
                   setMessage({ text: 'Your visit has been cancelled.' });
                 }}

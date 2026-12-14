@@ -3,13 +3,15 @@ import { UserPlus, X, ShieldCheck } from 'lucide-react';
 import { ClinicalAvatar } from '../../components/ClinicalAvatar';
 import { ModalDialog } from '../../components/ModalDialog';
 import { WorkspaceShell } from '../../components/WorkspaceShell';
-import { createStaffAccountApi, deactivateStaffAccountApi } from './clinicApi';
-import { CLINICS, useClinicStore, type StaffAccount } from './clinicStore';
+import { api } from './clinicApi';
+import { useAuth } from '../auth/AuthContext';
+import { ALL_DEPARTMENTS, useClinicStore, type StaffAccount } from './clinicStore';
 import './staff.css';
 import './management.css';
 
 export function AdminWorkspace() {
-  const { staffAccounts, addStaffMember, toggleStaffActive } = useClinicStore();
+  const { staffAccounts, refresh, clinics: CLINICS, audit } = useClinicStore();
+  const { user } = useAuth();
   const [view, setView] = useState('staff');
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -20,7 +22,7 @@ export function AdminWorkspace() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [role, setRole] = useState<StaffAccount['role']>('Reception');
-  const [department, setDepartment] = useState<string>(CLINICS[0]);
+  const [department, setDepartment] = useState<string>('General Care');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [toast, setToast] = useState('');
@@ -41,8 +43,13 @@ export function AdminWorkspace() {
   const permissions = [
     ['Patient', 'Own appointments', 'Restricted', 'None'],
     ['Reception', 'Bookings and check-in', 'Restricted', 'Daily counts'],
-    ['Clinician', 'Assigned appointments', 'Patient records', 'Own patients'],
-    ['Manager', 'Clinician roster', 'Restricted', 'Clinic reports'],
+    [
+      'Health care specialist',
+      'Assigned appointments',
+      'Patient records',
+      'Own patients',
+    ],
+    ['Manager', 'Health care specialist roster', 'Restricted', 'Clinic reports'],
     ['Administrator', 'Account access', 'Restricted', 'Staff accounts'],
   ];
 
@@ -51,15 +58,14 @@ export function AdminWorkspace() {
     setEmail('');
     setPassword('');
     setRole('Reception');
-    setDepartment(CLINICS[0]);
+    setDepartment('General Care');
     setError('');
     setAddOpen(true);
   }
 
   async function handleAddStaff(event: FormEvent) {
     event.preventDefault();
-    if (busy || !fullName.trim() || !email.trim() || password.length < 8)
-      return;
+    if (busy || !fullName.trim() || !email.trim() || password.length < 8) return;
     if (
       staffAccounts.some(
         (entry) => entry.email.toLowerCase() === email.trim().toLowerCase(),
@@ -71,28 +77,25 @@ export function AdminWorkspace() {
     setBusy(true);
     setError('');
     const apiRole = {
-      Reception: 'receptionist',
-      Clinician: 'clinician',
+      Reception: 'reception',
+      'Health care specialist': 'clinician',
       Manager: 'manager',
       Administrator: 'admin',
     } as const;
     try {
-      await createStaffAccountApi({
+      await api('/admin/staff', {
         fullName: fullName.trim(),
         email: email.trim(),
         role: apiRole[role],
+        department,
         password,
       });
-      addStaffMember(fullName, email, role, department);
+      await refresh();
       setAddOpen(false);
       setPassword('');
       setToast('Staff account created.');
     } catch (cause) {
-      setError(
-        cause instanceof Error
-          ? cause.message
-          : 'Could not create the account.',
-      );
+      setError(cause instanceof Error ? cause.message : 'Could not create the account.');
     } finally {
       setBusy(false);
     }
@@ -103,15 +106,16 @@ export function AdminWorkspace() {
     setBusy(true);
     setError('');
     try {
-      await deactivateStaffAccountApi(target.id);
-      toggleStaffActive(target.id);
+      await api(
+        '/admin/staff/' + target.id + '/' + (target.active ? 'deactivate' : 'activate'),
+        {},
+      );
+      await refresh();
       setTarget(null);
-      setToast('Account deactivated.');
+      setToast(target.active ? 'Account deactivated.' : 'Account reactivated.');
     } catch (cause) {
       setError(
-        cause instanceof Error
-          ? cause.message
-          : 'Could not deactivate the account.',
+        cause instanceof Error ? cause.message : 'Could not deactivate the account.',
       );
     } finally {
       setBusy(false);
@@ -132,10 +136,7 @@ export function AdminWorkspace() {
       glassTheme
       notificationTitle="Accounts"
       notificationContent={
-        <p>
-          {staffAccounts.filter((entry) => !entry.active).length} inactive
-          accounts
-        </p>
+        <p>{staffAccounts.filter((entry) => !entry.active).length} inactive accounts</p>
       }
     >
       {toast && (
@@ -202,7 +203,7 @@ export function AdminWorkspace() {
                 onChange={(event) => setRoleFilter(event.target.value)}
               >
                 <option value="all">All roles</option>
-                {['Reception', 'Clinician', 'Manager', 'Administrator'].map(
+                {['Reception', 'Health care specialist', 'Manager', 'Administrator'].map(
                   (value) => (
                     <option key={value}>{value}</option>
                   ),
@@ -226,7 +227,11 @@ export function AdminWorkspace() {
                   </div>
                   <div className="management-staff-role">
                     <strong>{entry.role}</strong>
-                    <span>{entry.department}</span>
+                    <span>
+                      {entry.role === 'Health care specialist'
+                        ? entry.department
+                        : CLINICS[0]}
+                    </span>
                   </div>
                   <span
                     className={`reception-status ${entry.active ? 'is-completed' : 'is-cancelled'}`}
@@ -236,12 +241,7 @@ export function AdminWorkspace() {
                   <button
                     type="button"
                     className="cal-btn-outline"
-                    disabled={!entry.active}
-                    title={
-                      !entry.active
-                        ? 'Reactivation is not connected'
-                        : undefined
-                    }
+                    disabled={entry.id === user?.id}
                     onClick={() => {
                       setError('');
                       setTarget(entry);
@@ -269,9 +269,7 @@ export function AdminWorkspace() {
               </thead>
               <tbody>
                 {permissions
-                  .filter((row) =>
-                    row[0].toLowerCase().includes(search.toLowerCase()),
-                  )
+                  .filter((row) => row[0].toLowerCase().includes(search.toLowerCase()))
                   .map((row) => (
                     <tr key={row[0]}>
                       {row.map((cell, index) => (
@@ -279,9 +277,7 @@ export function AdminWorkspace() {
                           {index === 0 ? (
                             <strong>{cell}</strong>
                           ) : cell === 'Restricted' ? (
-                            <span className="management-restricted">
-                              Restricted
-                            </span>
+                            <span className="management-restricted">Restricted</span>
                           ) : (
                             cell
                           )}
@@ -294,6 +290,13 @@ export function AdminWorkspace() {
             {!permissions.some((row) =>
               row[0].toLowerCase().includes(search.toLowerCase()),
             ) && <p className="reception-empty">No matching roles.</p>}
+            <h2>Access history</h2>
+            {audit.map((item) => (
+              <p key={item.id}>
+                {new Date(item.date).toLocaleString()} · {item.actor} · {item.action} ·{' '}
+                {item.target}
+              </p>
+            ))}
           </div>
         )}
       </section>
@@ -341,11 +344,9 @@ export function AdminWorkspace() {
               Role
               <select
                 value={role}
-                onChange={(event) =>
-                  setRole(event.target.value as StaffAccount['role'])
-                }
+                onChange={(event) => setRole(event.target.value as StaffAccount['role'])}
               >
-                {['Reception', 'Clinician', 'Manager', 'Administrator'].map(
+                {['Reception', 'Health care specialist', 'Manager', 'Administrator'].map(
                   (value) => (
                     <option key={value}>{value}</option>
                   ),
@@ -353,15 +354,19 @@ export function AdminWorkspace() {
               </select>
             </label>
             <label className="hb-modal-field">
-              Clinic
-              <select
-                value={department}
-                onChange={(event) => setDepartment(event.target.value)}
-              >
-                {CLINICS.map((value) => (
-                  <option key={value}>{value}</option>
-                ))}
-              </select>
+              {role === 'Health care specialist' ? 'Department' : 'Clinic'}
+              {role === 'Health care specialist' ? (
+                <select
+                  value={department}
+                  onChange={(event) => setDepartment(event.target.value)}
+                >
+                  {ALL_DEPARTMENTS.map((value) => (
+                    <option key={value}>{value}</option>
+                  ))}
+                </select>
+              ) : (
+                <input readOnly value={CLINICS[0]} />
+              )}
             </label>
           </div>
           {error && (
@@ -381,9 +386,7 @@ export function AdminWorkspace() {
             <button
               type="submit"
               className="cal-btn-dark"
-              disabled={
-                busy || !fullName.trim() || !email.trim() || password.length < 8
-              }
+              disabled={busy || !fullName.trim() || !email.trim() || password.length < 8}
             >
               {busy ? 'Creating…' : 'Create account'}
             </button>
@@ -392,7 +395,7 @@ export function AdminWorkspace() {
       </ModalDialog>
       <ModalDialog
         open={Boolean(target)}
-        title="Deactivate account?"
+        title={target?.active ? 'Deactivate account?' : 'Reactivate account?'}
         footer={null}
         onClose={() => {
           if (!busy) setTarget(null);
@@ -404,7 +407,6 @@ export function AdminWorkspace() {
               <strong>{target.fullName}</strong>
               <span>{target.email}</span>
             </div>
-            <p>This account will lose access.</p>
             {error && (
               <p role="alert" className="reception-error">
                 {error}
@@ -425,7 +427,7 @@ export function AdminWorkspace() {
                 disabled={busy}
                 onClick={deactivateStaff}
               >
-                {busy ? 'Deactivating…' : 'Deactivate'}
+                {busy ? 'Saving…' : target.active ? 'Deactivate' : 'Reactivate'}
               </button>
             </div>
           </div>

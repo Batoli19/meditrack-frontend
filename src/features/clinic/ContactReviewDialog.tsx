@@ -1,124 +1,97 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { ModalDialog } from '../../components/ModalDialog';
-import {
-  useClinicStore,
-  type ClinicAppointment,
-  type ReminderLogEntry,
-} from './clinicStore';
+import { useClinicStore, type ClinicAppointment } from './clinicStore';
 
 export interface ContactDraft {
-  channel: ReminderLogEntry['channel'];
+  channel: 'Email' | 'Call';
   patientId?: string;
   appointment?: ClinicAppointment;
 }
-
-interface ContactReviewDialogProps {
+interface Props {
   draft: ContactDraft;
   onClose: () => void;
   onSaved: (message: string) => void;
 }
-
-export function ContactReviewDialog({
-  draft,
-  onClose,
-  onSaved,
-}: ContactReviewDialogProps) {
-  const { patients, logReminder } = useClinicStore();
-  const [patientId, setPatientId] = useState(
+export function ContactReviewDialog({ draft, onClose, onSaved }: Props) {
+  const { patients, appointments, logReminder, mailEnabled } = useClinicStore();
+  const [patientId, pick] = useState(
     draft.appointment?.patientId ?? draft.patientId ?? '',
   );
-  const [channel, setChannel] = useState(draft.channel);
-  const [note, setNote] = useState(
-    draft.appointment && draft.channel !== 'Call'
-      ? `Appointment: ${draft.appointment.date}, ${draft.appointment.timeSlot}, ${draft.appointment.clinicName ?? ''}.`
-      : '',
-  );
+  const [visit, select] = useState(draft.appointment?.id ?? '');
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const saved = useRef(false);
-  const patient = patients.find((item) => item.id === patientId);
-  const destination = channel === 'Email' ? patient?.email : patient?.phone;
-  const label = channel === 'SMS' ? 'SMS' : channel.toLowerCase();
-
-  function confirm(event: FormEvent) {
+  const patient = patients.find((p) => p.id === patientId);
+  const email = draft.channel === 'Email';
+  const choices = appointments.filter(
+    (a) => a.patientId === patientId && (!email || a.status === 'Scheduled'),
+  );
+  const appointment = choices.find((a) => a.id === visit);
+  const target = email ? patient?.email : patient?.phone;
+  const unavailable = email && (!mailEnabled || !patient?.emailRemindersEnabled);
+  async function confirm(event: FormEvent) {
     event.preventDefault();
-    if (saved.current) return;
-    if (!patient || !destination?.trim() || !note.trim()) {
-      setError('Select a patient with contact details and add a note.');
+    if (!appointment || !target || unavailable || busy) return;
+    setBusy(true);
+    const result = await logReminder(appointment.id, draft.channel);
+    setBusy(false);
+    if (!result.ok) {
+      setError(result.error ?? 'Try again.');
       return;
     }
-    saved.current = true;
-    logReminder(draft.appointment?.id ?? '', channel, {
-      patientName: patient.fullName,
-      contactTarget: destination,
-      subject: note.trim(),
-    });
-    onSaved(`${channel} logged for ${patient.fullName}.`);
+    onSaved(email ? 'Email queued.' : 'Call logged.');
     onClose();
   }
-
   return (
     <ModalDialog
       open
-      title={`Log ${label}`}
+      title={email ? 'Send appointment reminder?' : 'Log call?'}
       onClose={onClose}
       footer={null}
       className="reception-contact-dialog"
     >
       <form className="hb-form-grid" onSubmit={confirm}>
-        <div className="hb-two-col">
-          <label className="hb-modal-field">
-            Patient
-            <select
-              required
-              value={patientId}
-              disabled={Boolean(draft.appointment || draft.patientId)}
-              onChange={(event) => setPatientId(event.target.value)}
-            >
-              <option value="">Select patient</option>
-              {patients.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.fullName}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="hb-modal-field">
-            Method
-            <select
-              value={channel}
-              onChange={(event) =>
-                setChannel(event.target.value as ReminderLogEntry['channel'])
-              }
-            >
-              <option value="Call">Call</option>
-              <option value="SMS">SMS</option>
-              <option value="Email">Email</option>
-            </select>
-          </label>
-        </div>
-        <div className="reception-contact-recipient">
-          <span>{channel === 'Email' ? 'Email address' : 'Phone number'}</span>
-          <strong>{destination || 'No contact details'}</strong>
-        </div>
         <label className="hb-modal-field">
-          {channel === 'Call' ? 'Call note' : 'Message'}
-          <textarea
+          Patient
+          <select
             required
-            rows={4}
-            value={note}
-            onChange={(event) => setNote(event.target.value)}
-          />
+            value={patientId}
+            disabled={Boolean(draft.appointment || draft.patientId)}
+            onChange={(e) => {
+              pick(e.target.value);
+              select('');
+            }}
+          >
+            <option value="">Select patient</option>
+            {patients.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.fullName}
+              </option>
+            ))}
+          </select>
         </label>
-        {channel !== 'Call' && (
-          <span className="reception-inline-status">
-            Logging only · Delivery not connected
-          </span>
+        <label className="hb-modal-field">
+          Appointment
+          <select
+            required
+            value={appointment?.id ?? ''}
+            disabled={Boolean(draft.appointment)}
+            onChange={(e) => select(e.target.value)}
+          >
+            <option value="">
+              {choices.length ? 'Select appointment' : 'No eligible appointments'}
+            </option>
+            {choices.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.date} · {a.timeSlot}
+              </option>
+            ))}
+          </select>
+        </label>
+        <strong>{target}</strong>
+        {unavailable && (
+          <p role="status">{mailEnabled ? 'Email reminders off' : 'Email unavailable'}</p>
         )}
-        {error && (
-          <p className="reception-error" role="alert">
-            {error}
-          </p>
-        )}
+        {error && <p role="alert">{error}</p>}
         <div className="reception-dialog-actions">
           <button type="button" className="cal-btn-outline" onClick={onClose}>
             Cancel
@@ -126,9 +99,9 @@ export function ContactReviewDialog({
           <button
             type="submit"
             className="cal-btn-dark"
-            disabled={!patient || !destination?.trim()}
+            disabled={busy || !appointment || !target || unavailable}
           >
-            Save {label} log
+            {email ? 'Send reminder' : 'Log call'}
           </button>
         </div>
       </form>

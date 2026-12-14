@@ -5,7 +5,7 @@ export function AuthShowcase() {
     <section className="auth2-hero" aria-label="MediClinicTrack healthcare overview">
       <img
         src="/assets/login-doctor.jpg"
-        alt="Clinician in a white coat holding a stethoscope"
+        alt="Health care specialist in a white coat holding a stethoscope"
         className="auth2-hero__img"
       />
       <div className="auth2-hero__gradient" aria-hidden="true" />

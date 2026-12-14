@@ -6,6 +6,7 @@ export const REPORT_STATUSES: AppointmentStatus[] = [
   'Checked In',
   'Completed',
   'Cancelled',
+  'Missed',
 ];
 
 export function createAppointmentReport(
@@ -28,12 +29,13 @@ export function createAppointmentReport(
   const days = [...new Set(selected.map((appointment) => appointment.date))]
     .sort()
     .map((date) => {
-      const visits = selected.filter(
-        (appointment) => appointment.date === date,
-      );
+      const visits = selected.filter((appointment) => appointment.date === date);
       return {
         date,
         total: visits.length,
+        served: new Set(
+          visits.filter((v) => v.status === 'Completed').map((v) => v.servedKey),
+        ).size,
         counts: Object.fromEntries(
           REPORT_STATUSES.map((status) => [
             status,

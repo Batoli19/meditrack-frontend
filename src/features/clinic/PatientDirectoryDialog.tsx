@@ -26,10 +26,10 @@ export function PatientDirectoryDialog({
         .includes(query),
   );
 
-  function register(event: FormEvent<HTMLFormElement>) {
+  async function register(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    const result = registerQuickPatient({
+    const result = await registerQuickPatient({
       fullName: String(data.get('name') ?? '').trim(),
       phone: String(data.get('phone') ?? '').trim(),
       email: String(data.get('email') ?? '').trim(),

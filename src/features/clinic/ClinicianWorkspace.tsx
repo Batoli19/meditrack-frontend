@@ -13,18 +13,13 @@ import { ClinicalAvatar } from '../../components/ClinicalAvatar';
 import { ModalDialog } from '../../components/ModalDialog';
 import { WorkspaceShell } from '../../components/WorkspaceShell';
 import { useAuth } from '../auth/AuthContext';
-import { DEMO_USERS } from '../auth/authTypes';
 import { dateKey } from './calendarDates';
 import { ScheduleCalendarSection } from './ScheduleCalendarSection';
-import { ContactReviewDialog, type ContactDraft } from './ContactReviewDialog';
 import {
-  ALL_DEPARTMENTS,
-  CLINICS,
   CLINIC_TIME_SLOTS,
   useClinicStore,
   type AppointmentStatus,
   type ClinicalRecordEntry,
-  type Department,
   type FollowUpTask,
 } from './clinicStore';
 import './staff.css';
@@ -57,14 +52,14 @@ export function ClinicianWorkspace() {
     appointments,
     clinicalRecords,
     followUps,
-    staffAccounts,
+    doctors,clinics:CLINICS,
     addClinicalRecord,
     saveClinicalNote,
     addFollowUp,
     toggleFollowUp,
     updateAppointmentStatus,
   } = useClinicStore();
-  const activeUser = user?.role === 'clinician' ? user : DEMO_USERS.clinician;
+  const activeUser=user!;
   const today = dateKey(new Date());
   const [view, setView] = useState('schedule');
   const [search, setSearch] = useState('');
@@ -79,7 +74,6 @@ export function ClinicianWorkspace() {
   const [appointmentId, setAppointmentId] = useState<string | null>(null);
   const [noteEditing, setNoteEditing] = useState(false);
   const [noteDraft, setNoteDraft] = useState('');
-  const [contactDraft, setContactDraft] = useState<ContactDraft | null>(null);
   const [contactOpen, setContactOpen] = useState(false);
   const [recordOpen, setRecordOpen] = useState(false);
   const [recordCategory, setRecordCategory] =
@@ -90,8 +84,7 @@ export function ClinicianWorkspace() {
     useState<NonNullable<FollowUpTask['followUpType']>>('Review visit');
   const [followUpNote, setFollowUpNote] = useState('');
   const [followUpDate, setFollowUpDate] = useState(today);
-  const [followUpDepartment, setFollowUpDepartment] =
-    useState<Department>('Cardiology');
+  const followUpDepartment=doctors.find(d=>d.id===activeUser.id)?.department??'General Care';
   const [followUpOwner, setFollowUpOwner] = useState('');
   const [needsAppointment, setNeedsAppointment] = useState(true);
   const [toast, setToast] = useState<string | null>(null);
@@ -141,9 +134,7 @@ export function ClinicianWorkspace() {
           : tasks.length > 0))
     );
   });
-  const owners = staffAccounts.filter(
-    (entry) => entry.active && ['Reception', 'Clinician'].includes(entry.role),
-  );
+  const owners=doctors.filter(d=>d.id===activeUser.id || d.dutyStatus!=='On Leave');
 
   function openPatient(id: string) {
     setSelectedPatientId(id);
@@ -153,26 +144,27 @@ export function ClinicianWorkspace() {
     setView('cases');
   }
 
-  function saveRecord(event: FormEvent) {
+  async function saveRecord(event: FormEvent) {
     event.preventDefault();
     if (!patient || !recordContent.trim()) return;
-    addClinicalRecord(
+    const result=await addClinicalRecord(
       patient.id,
       activeUser.fullName,
       recordCategory,
       recordContent.trim(),
     );
+    if(!result.ok)return;
     setRecordOpen(false);
     setRecordContent('');
     setCaseTab('records');
     setToast('Record saved.');
   }
 
-  function saveFollowUp(event: FormEvent) {
+  async function saveFollowUp(event: FormEvent) {
     event.preventDefault();
     if (!patient || !followUpNote.trim() || !followUpDate || !followUpOwner)
       return;
-    addFollowUp(
+    const result=await addFollowUp(
       patient.id,
       activeUser.fullName,
       followUpDepartment,
@@ -184,11 +176,12 @@ export function ClinicianWorkspace() {
         requiresAppointment: needsAppointment,
       },
     );
+    if(!result.ok)return;
     setFollowUpOpen(false);
     setFollowUpNote('');
     setCaseTab('followups');
     setFollowUpFilter('open');
-    setToast('Follow-up added.');
+    setToast(followUpOwner===activeUser.id?'Follow-up added.':'Referral sent.');
   }
 
   function openFollowUp() {
@@ -196,9 +189,7 @@ export function ClinicianWorkspace() {
     setFollowUpType('Review visit');
     setNeedsAppointment(true);
     setFollowUpDate(today);
-    setFollowUpOwner(
-      owners[0] ? `${owners[0].fullName} · ${owners[0].role}` : '',
-    );
+    setFollowUpOwner(activeUser.id);
     setFollowUpOpen(true);
   }
 
@@ -558,28 +549,11 @@ export function ClinicianWorkspace() {
                             <span>Appointment required</span>
                           )}
                         </div>
-                        <button
-                          type="button"
-                          className={
-                            task.completed ? 'cal-btn-outline' : 'cal-btn-dark'
-                          }
-                          onClick={() => {
-                            toggleFollowUp(task.id);
-                            setToast(
-                              task.completed
-                                ? 'Follow-up reopened.'
-                                : 'Follow-up completed.',
-                            );
-                          }}
-                        >
-                          {task.completed ? (
-                            'Reopen'
-                          ) : (
-                            <>
-                              <Check size={15} /> Complete
-                            </>
-                          )}
-                        </button>
+                        {task.referral && <strong>Referral</strong>}
+                        {!task.completed && task.assignedId===activeUser.id && <button type="button" className="cal-btn-dark"
+                          onClick={async()=>{if((await toggleFollowUp(task.id)).ok)setToast('Follow-up completed.');}}>
+                          <Check size={15}/> Complete
+                        </button>}
                       </div>
                     </article>
                   );
@@ -654,10 +628,9 @@ export function ClinicianWorkspace() {
             {noteEditing ? (
               <form
                 className="reception-detail-stack"
-                onSubmit={(event) => {
+                onSubmit={async(event) => {
                   event.preventDefault();
-                  if (!noteDraft.trim()) return;
-                  saveClinicalNote(appointment.id, noteDraft.trim());
+                  if(!noteDraft.trim() || !(await saveClinicalNote(appointment.id,noteDraft.trim())).ok) return;
                   setNoteEditing(false);
                   setToast('Visit note saved.');
                 }}
@@ -719,8 +692,8 @@ export function ClinicianWorkspace() {
                 <button
                   type="button"
                   className="cal-btn-outline"
-                  onClick={() => {
-                    updateAppointmentStatus(appointment.id, 'Completed');
+                  onClick={async()=>{
+                    if(!(await updateAppointmentStatus(appointment.id,'Completed')).ok) return;
                     setToast('Visit completed.');
                   }}
                 >
@@ -728,28 +701,10 @@ export function ClinicianWorkspace() {
                 </button>
               )}
             </div>
-            <div className="reception-contact-actions">
-              {(['Call', 'SMS', 'Email'] as const).map((channel) => (
-                <button
-                  key={channel}
-                  type="button"
-                  onClick={() => setContactDraft({ channel, appointment })}
-                >
-                  {channel === 'Call' ? 'Log call' : channel}
-                </button>
-              ))}
-            </div>
           </div>
         )}
       </ModalDialog>
 
-      {contactDraft && (
-        <ContactReviewDialog
-          draft={contactDraft}
-          onClose={() => setContactDraft(null)}
-          onSaved={(message) => setToast(message)}
-        />
-      )}
 
       <ModalDialog
         open={contactOpen && Boolean(patient)}
@@ -882,20 +837,7 @@ export function ClinicianWorkspace() {
           </label>
           <div className="hb-two-col">
             <label className="hb-modal-field">
-              Department
-              <select
-                value={followUpDepartment}
-                onChange={(event) =>
-                  setFollowUpDepartment(event.target.value as Department)
-                }
-              >
-                {ALL_DEPARTMENTS.map((department) => (
-                  <option key={department}>{department}</option>
-                ))}
-              </select>
-            </label>
-            <label className="hb-modal-field">
-              Assign to
+              Assign or refer to
               <select
                 value={followUpOwner}
                 onChange={(event) => setFollowUpOwner(event.target.value)}
@@ -907,9 +849,9 @@ export function ClinicianWorkspace() {
                 {owners.map((owner) => (
                   <option
                     key={owner.id}
-                    value={`${owner.fullName} · ${owner.role}`}
+                    value={owner.id}
                   >
-                    {owner.fullName}
+                    {owner.name}
                   </option>
                 ))}
               </select>
@@ -936,7 +878,7 @@ export function ClinicianWorkspace() {
               className="cal-btn-dark"
               disabled={!followUpNote.trim() || !followUpOwner}
             >
-              Save follow-up
+              {followUpOwner===activeUser.id?'Save follow-up':'Send referral'}
             </button>
           </div>
         </form>

@@ -1,13 +1,18 @@
-# MediClinicTrack frontend
+# MediClinicTrack portal
 
-Folder structure for the planned React and TypeScript web app. The frontend developer owns the implementation.
+Use Node 22.18 or later. Run `npm ci`, then `npm run dev`. The local portal listens on http://127.0.0.1:5173 and calls http://127.0.0.1:3000/api by default. Start the matching [API](https://github.com/Batoli19/meditrack-backend) separately.
 
-| Folder | Intended work |
-| --- | --- |
-| `src/features/auth/` | Registration, sign-in, session restoration and sign-out |
-| `src/features/patient/`, `reception/`, `clinician/`, `manager/`, `admin/` under `src/features/` | Role-specific workspaces |
-| `src/api/` | Requests and error handling agreed with Alan |
-| `src/components/` | Shared, accessible form controls and navigation |
-| `tests/` | Browser checks for sign-in, role access and sign-out |
+For Vercel, set `VITE_API_BASE_URL` to `https://meditrack-backend-dtgx.onrender.com/api`. This is also the production fallback. Never place Supabase service credentials or EmailJS keys here. Set the API's CORS origin to the exact Vercel site and allow the site's /login return URL in Supabase.
 
-Use the backend [authentication implementation log](https://github.com/Batoli19/meditrack-backend/blob/main/docs/implementation-log.md) for shared decisions and test evidence.
+## Access and data
+
+Patients can register. An administrator provisions staff with a clinic and role. The API returns the signed-in profile. A route or browser selection cannot assign a role. The browser stores an opaque session identifier in tab storage. It reloads account details on refresh. On sign-out, the API removes the matching session.
+
+- `src/features/auth` contains sign-in, registration and recovery.
+- `src/features/clinic/clinicApi.ts` sends authenticated requests. `clinicStore.tsx` reloads the authorised data after writes, on focus and every 30 seconds while visible.
+- `src/features/patient` contains the booking review, appointment management and preferences.
+- `src/features/clinic` contains reception, specialist, clinic manager and administrator workspaces. The internal role key remains `clinician`.
+
+## Verify
+
+Run `npm run build` and `npm test`. Node tests cover dates and reports. React tests use simulated API responses and a DOM test environment. For a hosted check, use fictional records, register a patient, request an appointment, confirm it from reception and verify the patient's updated status. Also verify that deactivating a staff account invalidates its existing session.

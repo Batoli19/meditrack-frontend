@@ -16,7 +16,6 @@ import { dateKey } from './calendarDates';
 import { ContactReviewDialog, type ContactDraft } from './ContactReviewDialog';
 import { ScheduleCalendarSection } from './ScheduleCalendarSection';
 import {
-  CLINICS,
   CLINIC_TIME_SLOTS,
   useClinicStore,
   type FollowUpTask,
@@ -36,7 +35,7 @@ function formatDate(value: string) {
 export function ReceptionWorkspace() {
   const { user } = useAuth();
   const {
-    doctors,
+    doctors,clinics:CLINICS,
     patients,
     appointments,
     followUps,
@@ -124,7 +123,7 @@ export function ReceptionWorkspace() {
     )
     .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
 
-  function saveTask(event: FormEvent) {
+  async function saveTask(event: FormEvent) {
     event.preventDefault();
     if (
       !taskNote.trim() ||
@@ -132,7 +131,7 @@ export function ReceptionWorkspace() {
       !taskDate
     )
       return;
-    addFollowUp(
+    const result=await addFollowUp(
       taskPatient,
       user?.fullName ?? 'Reception',
       'General Care',
@@ -144,6 +143,7 @@ export function ReceptionWorkspace() {
         requiresAppointment: needsBooking,
       },
     );
+    if(!result.ok) return;
     setNewTaskOpen(false);
     setFollowUpFilter('open');
     setTaskNote('');
@@ -294,30 +294,14 @@ export function ReceptionWorkspace() {
                     ? 'Expected'
                     : 'Checked in'}
                 </span>
-                <button
-                  type="button"
-                  className={
-                    appointment.status === 'Scheduled'
-                      ? 'cal-btn-dark'
-                      : 'cal-btn-outline'
-                  }
-                  onClick={() => {
-                    const checkedIn = appointment.status === 'Scheduled';
-                    updateAppointmentStatus(
-                      appointment.id,
-                      checkedIn ? 'Checked In' : 'Scheduled',
-                    );
-                    setToast(
-                      checkedIn
-                        ? `${appointment.patientName} checked in.`
-                        : 'Check-in undone.',
-                    );
-                  }}
-                >
-                  {appointment.status === 'Scheduled'
-                    ? 'Check in'
-                    : 'Undo check-in'}
-                </button>
+                {appointment.status==='Scheduled' && appointment.date<=today && <>
+                  <button type="button" className="cal-btn-dark" onClick={async()=>{
+                    if((await updateAppointmentStatus(appointment.id,'Checked In')).ok) setToast('Checked in.');
+                  }}>Check in</button>
+                  <button type="button" className="cal-btn-outline" onClick={async()=>{
+                    if((await updateAppointmentStatus(appointment.id,'Missed')).ok) setToast('Marked missed.');
+                  }}>Missed</button>
+                </>}
               </article>
             ))}
           </div>
@@ -338,7 +322,7 @@ export function ReceptionWorkspace() {
               }
             >
               <Plus size={16} />
-              {view === 'emails' ? 'Log email' : 'Log contact'}
+              {view === 'emails' ? 'Send reminder' : 'Log contact'}
             </button>
           </header>
           {view === 'contacted' && (
@@ -351,7 +335,6 @@ export function ReceptionWorkspace() {
                 {[
                   ['all', 'All'],
                   ['Call', 'Calls'],
-                  ['SMS', 'SMS'],
                 ].map(([value, label]) => (
                   <button
                     key={value}
@@ -390,7 +373,7 @@ export function ReceptionWorkspace() {
                   <strong>{entry.patientName}</strong>
                   <span>{entry.contactTarget}</span>
                 </span>
-                <span className="reception-record-note">{entry.subject}</span>
+                <span className="reception-record-note">{entry.subject} · {entry.status}</span>
                 <time>{entry.sentAt}</time>
                 <ChevronRight size={16} />
               </button>
@@ -493,7 +476,7 @@ export function ReceptionWorkspace() {
           <div className="reception-detail-stack">
             <div className="reception-contact-recipient">
               <span>
-                {selectedLog.channel} · {selectedLog.sentAt}
+                {selectedLog.channel} · {selectedLog.status} · {selectedLog.sentAt}
               </span>
               <strong>{selectedLog.contactTarget}</strong>
             </div>
@@ -525,22 +508,11 @@ export function ReceptionWorkspace() {
             </dl>
             <p className="reception-note">{selectedFollowUp.actionSummary}</p>
             <div className="reception-dialog-actions">
-              <button
-                type="button"
-                className="cal-btn-outline"
-                onClick={() => {
-                  toggleFollowUp(selectedFollowUp.id);
-                  setSelectedFollowUp(null);
-                  setToast(
-                    selectedFollowUp.completed
-                      ? 'Follow-up reopened.'
-                      : 'Follow-up completed.',
-                  );
-                }}
-              >
-                <Check size={15} />
-                {selectedFollowUp.completed ? 'Reopen' : 'Complete'}
-              </button>
+              {!selectedFollowUp.completed && selectedFollowUp.followUpType==='Phone call' && <button
+                type="button" className="cal-btn-outline" onClick={async()=>{
+                  if(!(await toggleFollowUp(selectedFollowUp.id)).ok) return;
+                  setSelectedFollowUp(null);setToast('Follow-up completed.');
+                }}><Check size={15} /> Complete</button>}
               {!selectedFollowUp.completed && (
                 <button
                   type="button"
@@ -669,7 +641,7 @@ export function ReceptionWorkspace() {
               </select>
             </label>
             <label className="hb-modal-field">
-              Clinician
+              Health care specialist
               <select
                 value={bookingDoctor}
                 onChange={(event) => setBookingDoctor(event.target.value)}

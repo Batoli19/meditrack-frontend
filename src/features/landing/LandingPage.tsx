@@ -25,7 +25,6 @@ import {
 import { MediTrackLogo } from '../../components/BrandLogo';
 import { BookingTransitionOverlay } from '../../components/BookingTransitionOverlay';
 import { useRouter } from '../../components/router';
-import { ScheduleCalendarSection } from '../clinic/ScheduleCalendarSection';
 
 interface FaqItem {
   question: string;
@@ -36,12 +35,12 @@ const FAQ_ITEMS: FaqItem[] = [
   {
     question: 'How does MediTrack prevent double-bookings?',
     answer:
-      'Every appointment slot is checked against the selected clinician’s live rota before confirmation. When reception drags a visit to a new time or books a walk-in, the schedule desk blocks overlapping slots automatically.',
+      'Every appointment slot is checked against the selected health care specialist’s live rota before confirmation. When reception drags a visit to a new time or books a walk-in, the schedule desk blocks overlapping slots automatically.',
   },
   {
     question: 'Who can see my private medical diagnosis and clinical notes?',
     answer:
-      'Strict role-based access control (RBAC) restricts medical diagnoses and consultation notes to licensed clinicians only. Receptionists see scheduling details, Practice Managers see aggregate metrics, and Patients see only their own visits.',
+      'Strict role-based access control (RBAC) restricts medical diagnoses and consultation notes to licensed health care specialists only. Receptionists see scheduling details, Practice Managers see aggregate metrics, and Patients see only their own visits.',
   },
   {
     question: 'How do SMS, call, and email reminders work?',
@@ -51,17 +50,17 @@ const FAQ_ITEMS: FaqItem[] = [
   {
     question: 'Can receptionists reschedule appointments quickly?',
     answer:
-      'Yes. Receptionists can drag and drop any appointment block across clinician columns or time slots on the live Schedule Desk, with instant conflict validation and zero page reloads.',
+      'Yes. Receptionists can drag and drop any appointment block across health care specialist columns or time slots on the live Schedule Desk, with instant conflict validation and zero page reloads.',
   },
   {
     question: 'What do Practice Managers and Administrators see?',
     answer:
-      'Practice Managers get an executive Overview and Reports workspace tracking clinic utilization, completion rates, and clinician load. Administrators manage staff accounts and role permissions without viewing patient medical notes.',
+      'Practice Managers get an executive Overview and Reports workspace tracking clinic utilization, completion rates, and health care specialist load. Administrators manage staff accounts and role permissions without viewing patient medical notes.',
   },
   {
     question: 'Is MediTrack ready for both patients and clinic staff?',
     answer:
-      'Yes. Patients sign in to view their own visits and request new appointments, while Receptionists, Clinicians, Managers, and Administrators each get a dedicated workspace tailored to their daily workflow.',
+      'Yes. Patients sign in to view their own visits and request new appointments, while Receptionists, Health care specialists, Managers, and Administrators each get a dedicated workspace tailored to their daily workflow.',
   },
 ];
 
@@ -74,7 +73,7 @@ const QUICK_PROMPTS: { label: string; reply: string }[] = [
   {
     label: "What's private?",
     reply:
-      'Only your assigned clinician can view or edit medical diagnoses and clinical notes. Reception sees booking times only.',
+      'Only your assigned health care specialist can view or edit medical diagnoses and clinical notes. Reception sees booking times only.',
   },
   {
     label: 'Clinic hours',
@@ -412,7 +411,7 @@ export function LandingPage() {
             </h2>
           </div>
           <p className="ml-flow-intro">
-            Drag-and-drop clinician columns, instant clash protection, 3D hover details, and
+            Drag-and-drop health care specialist columns, instant clash protection, 3D hover details, and
             one-click SMS, call, or email reminders in one unified desk.
           </p>
         </div>
@@ -496,7 +495,7 @@ export function LandingPage() {
                 <div className="ml-sys-topbar">
                   <div className="ml-sys-search">
                     <Search size={13} />
-                    <span>Search schedule, patient, or clinician...</span>
+                    <span>Search schedule, patient, or health care specialist...</span>
                   </div>
                   <div className="ml-sys-topbar-right">
                     <span className="ml-sys-bell">
@@ -507,7 +506,7 @@ export function LandingPage() {
                 </div>
 
                 <div className="ml-sys-canvas">
-                  <ScheduleCalendarSection role="reception" embedded />
+                  <a href="/login">View my appointments</a>
                 </div>
               </div>
             </div>
@@ -526,7 +525,7 @@ export function LandingPage() {
             in one place
           </h2>
           <p className="ml-records-sub">
-            MediTrack brings your booked slots, clinician follow-ups, and SMS or email reminders
+            MediTrack brings your booked slots, health care specialist follow-ups, and dashboard or email reminders
             together, so you can manage every visit without the chaos.
           </p>
 
@@ -797,7 +796,7 @@ export function LandingPage() {
                   </div>
 
                   <div className="ml-mphone-secrow">
-                    <strong>Available Clinicians</strong>
+                    <strong>Available Health care specialists</strong>
                     <span>4 on duty</span>
                   </div>
 
@@ -1013,7 +1012,7 @@ export function LandingPage() {
                 </li>
                 <li>
                   <button type="button" className="ml-footer-link" onClick={() => navigate('/clinician')}>
-                    Clinician Workspace
+                    Health care specialist Workspace
                   </button>
                 </li>
                 <li>
